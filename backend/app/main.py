@@ -22,6 +22,7 @@ from app.api.geospatial import router as geospatial_router
 from app.api.vision import router as vision_router
 from app.api.satellite import router as satellite_router
 from app.api.agriculture import router as agriculture_router
+from app.api.agent import router as agent_router
 
 # Initialise logging before anything else runs
 setup_logging(
@@ -104,6 +105,7 @@ app.include_router(geospatial_router)
 app.include_router(vision_router)
 app.include_router(satellite_router)
 app.include_router(agriculture_router)
+app.include_router(agent_router)
 
 # Root endpoint
 @app.get("/", tags=["Root"])
