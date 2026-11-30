@@ -1,0 +1,18 @@
+{
+  "dataset_id": "nasa_power_weather_bengaluru_20261024_20261122_fetched20261130",
+  "dataset_name": "NASA POWER Daily Weather — Bengaluru (2026-10-24 to 2026-11-22)",
+  "source_url": "https://power.larc.nasa.gov/api/temporal/daily/point",
+  "retrieval_timestamp": "2026-11-30T05:22:19.404693Z",
+  "geographic_coverage": "Bengaluru (12.9716N, 77.5946E)",
+  "industry": "agriculture",
+  "data_format": "json",
+  "licence": "NASA Open Data — Public Domain",
+  "dataset_version": null,
+  "processing_status": "success",
+  "validation_status": "success",
+  "file_path": "..\\data\\raw\\nasa_power\\nasa_power_weather_bengaluru_20261024_20261122_fetched20261130.json",
+  "record_count": 30,
+  "file_size_bytes": 7367,
+  "error_message": null,
+  "notes": "Parameters: T2M, T2M_MAX, T2M_MIN, PRECTOTCORR, RH2M, WS2M, ALLSKY_SFC_SW_DWN. Community: AG (Agroclimatology)."
+}
