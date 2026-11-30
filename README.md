@@ -106,7 +106,7 @@ terramind/
 
 ```bash
 # Clone the repository
-git clone https://github.com/madhumadura/terramind.git
+git clone https://github.com/madhumardoor/terramind.git
 cd terramind
 
 # Create virtual environment
