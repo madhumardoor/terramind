@@ -106,11 +106,15 @@ def get_osm_amenities(area_name: str) -> str:
         gdf = processor.load_from_file(osm_files[0])
         summary = processor.get_amenity_summary(gdf)
         return json.dumps({
-            "area": area_name,
+            "IMPORTANT_DATA_SCOPE": "This data covers ONLY Bengaluru, Karnataka, India (bounding box 12.834-13.139N, 77.460-77.784E). It does NOT cover other cities, states or countries.",
+            "data_covers": "Bengaluru, Karnataka, India only",
+            "queried_area": area_name,
+            "area_match": area_name.lower() in ["bengaluru", "bangalore", "karnataka"],
             "total_features": len(gdf),
             "unique_types": len(summary),
             "top_amenities": dict(list(summary.items())[:10]),
             "source": "OpenStreetMap (ODbL 1.0)",
+            "warning": f"If user asked about '{area_name}' and it is not Bengaluru/Karnataka, state clearly that data is only available for Bengaluru and cannot answer for other regions.",
         })
     except Exception as e:
         return json.dumps({"error": str(e)})
@@ -149,6 +153,8 @@ def find_nearby_amenities(
         for _, row in nearby.head(10).iterrows():
             results.append({"name": row.get("name", "unnamed"), "distance_m": row.get("distance_m")})
         return json.dumps({
+            "IMPORTANT_DATA_SCOPE": "This data covers ONLY Bengaluru, Karnataka, India. Results are from Bengaluru regardless of what location was requested.",
+            "data_covers": "Bengaluru, Karnataka, India only",
             "amenity_type": amenity_type,
             "radius_m": radius_metres,
             "total_found": len(nearby),

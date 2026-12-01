@@ -85,11 +85,16 @@ export const fetchAmenitySummary = () =>
   api.get('/geospatial/osm/summary')
 
 // OSM nearby amenities
-export const fetchNearbyAmenities = (amenityType: string, radiusM = 5000) =>
+export const fetchNearbyAmenities = (
+  amenityType: string,
+  radiusM = 5000,
+  lat = 12.9716,
+  lon = 77.5946,
+) =>
   api.get('/geospatial/osm/nearby', {
     params: {
-      lat: 12.9716,
-      lon: 77.5946,
+      lat,
+      lon,
       radius_m: radiusM,
       amenity_type: amenityType,
       limit: 100,

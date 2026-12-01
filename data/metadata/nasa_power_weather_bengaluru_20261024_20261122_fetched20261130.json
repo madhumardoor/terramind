@@ -2,7 +2,7 @@
   "dataset_id": "nasa_power_weather_bengaluru_20261024_20261122_fetched20261130",
   "dataset_name": "NASA POWER Daily Weather — Bengaluru (2026-10-24 to 2026-11-22)",
   "source_url": "https://power.larc.nasa.gov/api/temporal/daily/point",
-  "retrieval_timestamp": "2026-11-30T05:22:19.404693Z",
+  "retrieval_timestamp": "2026-11-30T13:07:39.297240Z",
   "geographic_coverage": "Bengaluru (12.9716N, 77.5946E)",
   "industry": "agriculture",
   "data_format": "json",

@@ -1,0 +1,206 @@
+import { useEffect, useRef, useState } from 'react'
+import Markdown from 'react-markdown'
+import { Bot, ChevronDown, MapPin, Send, Sparkles, User } from 'lucide-react'
+import { queryAgent, type AgentResponse } from '../api'
+
+interface Msg {
+  role: 'user' | 'agent'
+  text: string
+  result?: AgentResponse
+  error?: boolean
+  fresh?: boolean // animate with typewriter
+}
+
+export interface MapJump { amenityType?: string; radiusM?: number }
+export interface AskRequest { id: number; q: string }
+
+const SUGGESTIONS = [
+  'What is the vegetation health?',
+  'How many hospitals within 5km?',
+  'Analyse agricultural risks',
+  'Where are most schools concentrated?',
+]
+
+/** Pull an amenity type / radius out of the agent's tool calls so we can show it on the map. */
+function mapJumpFrom(result?: AgentResponse): MapJump | null {
+  const call = result?.tool_calls.find(t => t.tool === 'find_nearby_amenities')
+  if (!call) return null
+  const type = call.args.amenity_type
+  const radius = call.args.radius_m
+  return {
+    amenityType: typeof type === 'string' ? type : undefined,
+    radiusM: typeof radius === 'number' ? radius : undefined,
+  }
+}
+
+function Typed({ text, animate, onTick }: { text: string; animate: boolean; onTick: () => void }) {
+  const [n, setN] = useState(animate ? 0 : text.length)
+  useEffect(() => {
+    if (!animate) return
+    const id = setInterval(() => {
+      setN(v => {
+        if (v >= text.length) { clearInterval(id); return v }
+        return Math.min(text.length, v + Math.max(2, Math.ceil(text.length / 160)))
+      })
+      onTick()
+    }, 16)
+    return () => clearInterval(id)
+  }, [animate, text, onTick])
+  return (
+    <div className={`md ${n < text.length ? 'caret' : ''}`}>
+      <Markdown>{text.slice(0, n)}</Markdown>
+    </div>
+  )
+}
+
+export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => void; ask: AskRequest | null }) {
+  const [msgs, setMsgs] = useState<Msg[]>([])
+  const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [open, setOpen] = useState<number | null>(null)
+  const end = useRef<HTMLDivElement>(null)
+  const handled = useRef<number | null>(null)
+  const loadingRef = useRef(false)
+
+  const scroll = () => end.current?.scrollIntoView({ block: 'end' })
+  useEffect(() => { scroll() }, [msgs, loading]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const send = async (q: string) => {
+    q = q.trim()
+    if (!q || loadingRef.current) return
+    loadingRef.current = true
+    setInput('')
+    setMsgs(m => [...m, { role: 'user', text: q }])
+    setLoading(true)
+    try {
+      const res = await queryAgent(q)
+      setMsgs(m => [...m, { role: 'agent', text: res.data.answer, result: res.data, fresh: true }])
+    } catch {
+      setMsgs(m => [...m, { role: 'agent', text: 'Agent query failed. Is the backend running?', error: true }])
+    } finally {
+      loadingRef.current = false
+      setLoading(false)
+    }
+  }
+
+  // questions fired from the ⌘K palette / overview prompt chips
+    // questions fired from the ⌘K palette / overview prompt chips
+  useEffect(() => {
+    if (!ask || handled.current === ask.id) return
+    handled.current = ask.id
+    void send(ask.q)
+  }, [ask]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="spotlight bg-panel/70 backdrop-blur rounded-2xl border border-edge flex flex-col h-full min-h-[480px]">
+      <div className="px-4 py-3 border-b border-edge flex items-center gap-2">
+        <span className="h-6 w-6 rounded-lg bg-gradient-to-br from-indigo-500 to-fuchsia-500 grid place-items-center">
+          <Sparkles size={13} className="text-white" />
+        </span>
+        <span className="text-sm font-medium">TerraMind Agent</span>
+        <span className="text-xs text-slate-400 ml-auto">LangGraph + Gemini</span>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {msgs.length === 0 && (
+          <div className="h-full flex flex-col items-center justify-center text-center gap-5 py-8">
+            <div className="relative">
+              <div className="absolute inset-0 rounded-full bg-fuchsia-500/30 blur-xl animate-pulse" />
+              <div className="relative p-4 rounded-2xl bg-gradient-to-br from-indigo-500/30 to-fuchsia-500/30 border border-indigo-400/30">
+                <Sparkles size={28} className="text-indigo-200" />
+              </div>
+            </div>
+            <div>
+              <div className="font-semibold text-lg ai-text">Ask anything about Bengaluru</div>
+              <div className="text-sm text-slate-400 mt-1">Vegetation, weather, amenities, agricultural risk…</div>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2 max-w-lg">
+              {SUGGESTIONS.map(s => (
+                <button key={s} onClick={() => send(s)}
+                  className="text-sm bg-slate-800/70 hover:bg-indigo-500/15 hover:border-indigo-400/50 border border-edge rounded-full px-3 py-1.5 text-slate-300 transition">
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {msgs.map((m, i) => {
+          const jump = mapJumpFrom(m.result)
+          return (
+            <div key={i} className={`fade-up flex gap-3 ${m.role === 'user' ? 'justify-end' : ''}`}>
+              {m.role === 'agent' && (
+                <span className="shrink-0 h-7 w-7 rounded-lg bg-gradient-to-br from-indigo-500/30 to-fuchsia-500/30 text-indigo-200 grid place-items-center"><Bot size={15} /></span>
+              )}
+              <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                m.role === 'user' ? 'bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white'
+                : m.error ? 'bg-red-900/20 text-red-300' : 'bg-slate-900/70 border border-edge text-slate-200'}`}>
+                {m.role === 'agent'
+                  ? <Typed text={m.text} animate={!!m.fresh} onTick={scroll} />
+                  : m.text}
+
+                {m.result && (
+                  <div className="mt-2 pt-2 border-t border-edge flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                    <span>{m.result.total_steps} steps</span>
+                    {[...new Set(m.result.tool_calls.map(t => t.tool))].map(t => (
+                      <span key={t} className="bg-slate-800 rounded px-1.5 py-0.5">{t}</span>
+                    ))}
+                    {jump && (
+                      <button onClick={() => onShowOnMap(jump)}
+                        className="ml-auto flex items-center gap-1 text-indigo-300 hover:text-indigo-200">
+                        <MapPin size={12} /> Show on map
+                      </button>
+                    )}
+                    {m.result.steps.length > 0 && (
+                      <button onClick={() => setOpen(open === i ? null : i)}
+                        className="flex items-center gap-1 hover:text-slate-200">
+                        Reasoning <ChevronDown size={12} className={open === i ? 'rotate-180' : ''} />
+                      </button>
+                    )}
+                  </div>
+                )}
+                {m.result && open === i && (
+                  <ol className="mt-2 text-xs text-slate-400 space-y-1 list-decimal pl-4">
+                    {m.result.steps.map((s, k) => <li key={k}>{s}</li>)}
+                  </ol>
+                )}
+              </div>
+              {m.role === 'user' && (
+                <span className="shrink-0 h-7 w-7 rounded-lg bg-slate-700 grid place-items-center"><User size={15} /></span>
+              )}
+            </div>
+          )
+        })}
+
+        {loading && (
+          <div className="flex items-center gap-3 text-sm text-slate-400">
+            <span className="shrink-0 h-7 w-7 rounded-lg bg-gradient-to-br from-indigo-500/30 to-fuchsia-500/30 grid place-items-center"><Bot size={15} className="text-indigo-200" /></span>
+            <span className="flex gap-1">
+              <i className="think-dot w-1.5 h-1.5 rounded-full bg-indigo-300" />
+              <i className="think-dot w-1.5 h-1.5 rounded-full bg-fuchsia-300" />
+              <i className="think-dot w-1.5 h-1.5 rounded-full bg-emerald-300" />
+            </span>
+            Reasoning and calling tools…
+          </div>
+        )}
+        <div ref={end} />
+      </div>
+
+      <div className="p-3 border-t border-edge">
+        <div className="ai-glow flex gap-2 rounded-2xl bg-slate-900/80 border border-edge p-1.5 transition">
+          <input
+            className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder-slate-500 outline-none"
+            placeholder="Ask about Bengaluru's vegetation, hospitals, weather…"
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && send(input)}
+          />
+          <button onClick={() => send(input)} disabled={loading || !input.trim()}
+            className="bg-gradient-to-br from-indigo-500 to-fuchsia-500 hover:brightness-110 disabled:opacity-40 rounded-xl px-4 transition">
+            <Send size={16} />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
