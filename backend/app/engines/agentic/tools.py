@@ -234,6 +234,44 @@ def assess_crop_risk(
     })
 
 
+@tool
+def assess_urban_accessibility(latitude: float, longitude: float) -> str:
+    """
+    Assess urban infrastructure accessibility for a location in Bengaluru.
+    Returns an overall accessibility score (0-100) with breakdown by
+    healthcare, education, banking and food categories.
+    Use this when asked about urban services, infrastructure quality,
+    or how well-served an area is.
+
+    Args:
+        latitude:  Location latitude in decimal degrees
+        longitude: Location longitude in decimal degrees
+    """
+    try:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+        from app.modules.urban.analyser import UrbanAnalyser
+        analyser = UrbanAnalyser()
+        result   = analyser.score_accessibility(latitude, longitude, radius_m=5000)
+        return json.dumps({
+            "IMPORTANT_DATA_SCOPE": "Bengaluru, Karnataka, India only",
+            "overall_score":   result["overall_score"],
+            "overall_level":   result["overall_level"],
+            "category_scores": result["category_scores"],
+            "category_details": {
+                cat: {
+                    "level":       d["level"],
+                    "nearest":     d["nearest_name"],
+                    "distance_m":  d["nearest_dist_m"],
+                }
+                for cat, d in result["category_details"].items()
+            },
+            "source": "OpenStreetMap (ODbL 1.0)",
+        })
+    except Exception as e:
+        return json.dumps({"error": str(e)})
+
+
 TERRAMIND_TOOLS = [
     get_ndvi_stats,
     get_weather_data,
@@ -241,4 +279,5 @@ TERRAMIND_TOOLS = [
     find_nearby_amenities,
     search_documents,
     assess_crop_risk,
+    assess_urban_accessibility,
 ]
