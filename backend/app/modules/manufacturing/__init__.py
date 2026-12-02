@@ -1,0 +1,1 @@
+# TerraMind AI — Manufacturing industry module
