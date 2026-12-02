@@ -29,9 +29,9 @@ router = APIRouter(prefix="/agent", tags=["Agent"])
 
 class AgentQueryRequest(BaseModel):
     query: str = Field(
-        description="Natural language question for the agent",
-        example="What is the vegetation health in Bengaluru and what are the agricultural risks?",
-    )
+    description="Natural language question for the agent",
+    json_schema_extra={"example": "What is the vegetation health in Bengaluru and what are the agricultural risks?"},
+)
     max_steps: int = Field(
         default=10,
         ge=1,
