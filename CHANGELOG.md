@@ -1,16 +1,16 @@
-# TerraMind AI — Changelog
+# TerraMind AI - Changelog
 
 All significant changes to TerraMind AI are documented here.
 Format follows Keep a Changelog: https://keepachangelog.com
 
 ---
 
-## [0.9.0] — 2026-12-03 — Platform complete (local prototype)
+## [0.9.0] - 2026-12-03 - Platform complete (local prototype)
 
 ### Added
-- Manufacturing industry module — defect detection API
-- Urban Infrastructure module — accessibility scoring
-- Agriculture module — NDVI + weather + RAG + risk assessment
+- Manufacturing industry module - defect detection API
+- Urban Infrastructure module - accessibility scoring
+- Agriculture module - NDVI + weather + RAG + risk assessment
 - LangGraph autonomous agent with 7 tools
 - Geographic scope enforcement in agent tools
 - React frontend dashboard with MapLibre GL JS
@@ -26,7 +26,7 @@ Format follows Keep a Changelog: https://keepachangelog.com
 
 ---
 
-## [0.8.0] — 2026-11-30 — React Frontend
+## [0.8.0] - 2026-11-30 - React Frontend
 
 ### Added
 - Vite + React + TypeScript frontend scaffold
@@ -43,7 +43,7 @@ Format follows Keep a Changelog: https://keepachangelog.com
 
 ---
 
-## [0.7.0] — 2026-11-29 — Agentic AI
+## [0.7.0] - 2026-11-29 - Agentic AI
 
 ### Added
 - LangGraph StateGraph with ReAct reasoning loop
@@ -54,7 +54,7 @@ Format follows Keep a Changelog: https://keepachangelog.com
 
 ---
 
-## [0.6.0] — 2026-11-28 — Satellite AI
+## [0.6.0] - 2026-11-28 - Satellite AI
 
 ### Added
 - SatelliteProcessor class for Sentinel-2 processing
@@ -66,7 +66,7 @@ Format follows Keep a Changelog: https://keepachangelog.com
 
 ---
 
-## [0.5.0] — 2026-11-27 — Document Intelligence and RAG
+## [0.5.0] - 2026-11-27 - Document Intelligence and RAG
 
 ### Added
 - PDFExtractor using PyMuPDF
@@ -83,20 +83,20 @@ Format follows Keep a Changelog: https://keepachangelog.com
 
 ---
 
-## [0.4.0] — 2026-11-26 — Computer Vision Engine
+## [0.4.0] - 2026-11-26 - Computer Vision Engine
 
 ### Added
 - ImagePreprocessor with PIL/NumPy/path support
 - ResNetFeatureExtractor (pre-trained ResNet50, CPU, 2048-dim)
 - PCAAnomalyDetector with fit/predict/save/load
-- POST /vision/inspect — image upload, defect detection
-- POST /vision/train — train on normal images
+- POST /vision/inspect - image upload, defect detection
+- POST /vision/train - train on normal images
 - GET /vision/health, GET /vision/model/info
 - python-multipart for file upload support
 
 ---
 
-## [0.3.0] — 2026-11-25 — Geospatial Intelligence
+## [0.3.0] - 2026-11-25 - Geospatial Intelligence
 
 ### Added
 - OSMProcessor loading OSM JSON into GeoPandas GeoDataFrame
@@ -107,20 +107,20 @@ Format follows Keep a Changelog: https://keepachangelog.com
 
 ---
 
-## [0.2.0] — 2026-11-25 — Data Ingestion
+## [0.2.0] - 2026-11-25 - Data Ingestion
 
 ### Added
 - BaseConnector abstract class with retry logic
 - IngestionRecord Pydantic model for data provenance
-- OSMConnector — Overpass API, 6253 Bengaluru amenities
-- NASAPowerConnector — 30 days weather, 7 parameters
+- OSMConnector - Overpass API, 6253 Bengaluru amenities
+- NASAPowerConnector - 30 days weather, 7 parameters
 - Ingestion API: POST /ingestion/osm, POST /ingestion/nasa-power
 - GET /ingestion/catalogue, GET /ingestion/status/{id}
 - 25 automated tests for connectors and API
 
 ---
 
-## [0.1.0] — 2026-11-25 — Foundation
+## [0.1.0] - 2026-11-25 - Foundation
 
 ### Added
 - Project folder structure
@@ -131,3 +131,4 @@ Format follows Keep a Changelog: https://keepachangelog.com
 - GET /health and GET /health/detailed
 - .gitignore, README.md, PROJECT_PROGRESS.md
 - Git repository initialised and pushed to GitHub
+

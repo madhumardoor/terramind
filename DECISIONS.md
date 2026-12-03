@@ -1,4 +1,4 @@
-# TerraMind AI — Architecture Decision Records
+# TerraMind AI - Architecture Decision Records
 
 This file records important technical decisions made during development,
 the alternatives considered, and the reasons for each choice.
@@ -32,7 +32,7 @@ the system PATH in CMD. Multiple Python versions existed (3.11, 3.13).
 - Automatic OpenAPI documentation (Swagger UI at /docs)
 - Native async support for concurrent API calls
 - Pydantic integration for input validation
-- Type hints throughout — better IDE support and fewer runtime errors
+- Type hints throughout - better IDE support and fewer runtime errors
 - Faster than Flask for I/O-bound workloads
 
 **Alternatives considered:** Django REST Framework (too heavy for an API),
@@ -45,7 +45,7 @@ Flask (no native async, no automatic validation).
 **Decision:** Use pydantic-settings BaseSettings to load .env files.
 
 **Reasons:**
-- Type validation on startup — misconfigured values caught immediately
+- Type validation on startup - misconfigured values caught immediately
 - Single source of truth for all settings
 - Never read os.environ directly in application code
 - .env.example documents required variables without exposing secrets
@@ -62,7 +62,7 @@ Flask (no native async, no automatic validation).
 - Enforces consistent interface: every connector has fetch() and validate()
 - Shared utilities: save_raw(), save_metadata() available to all connectors
 - New connectors can be added without changing downstream consumers
-- Easier to test — mock any connector with the same interface
+- Easier to test - mock any connector with the same interface
 
 ---
 
@@ -85,9 +85,9 @@ Reproject to UTM Zone 43N (EPSG:32643) only for distance calculations.
 defect detection, not a supervised CNN classifier.
 
 **Reasons:**
-- Supervised CNN requires labelled defect images — often unavailable
+- Supervised CNN requires labelled defect images - often unavailable
 - ResNet50 features generalise to new domains without fine-tuning
-- PCA fitted only on normal images — no defect labels needed
+- PCA fitted only on normal images - no defect labels needed
 - CPU inference is fast enough (<100ms per image)
 - Model can be deployed immediately after collecting ~20 normal images
 
@@ -102,7 +102,7 @@ large labelled datasets. Acceptable for initial deployment.
 in Phase 10.
 
 **Reasons:**
-- FAISS requires no external service — works in a single Python process
+- FAISS requires no external service - works in a single Python process
 - Faster to implement for the initial prototype
 - Same DocumentEmbedder interface will work with Qdrant after migration
 
@@ -116,12 +116,12 @@ The embedder interface does not change.
 **Decision:** Use Google Gemini (gemini-3.1-flash-lite) for RAG and agent.
 
 **Reasons:**
-- Free tier available — no credit card required
+- Free tier available - no credit card required
 - Generous rate limits for development
 - Good performance on factual, grounded tasks
 - google-genai package is the current supported SDK
 
-**Trade-off:** Model availability varies — several models were deprecated
+**Trade-off:** Model availability varies - several models were deprecated
 during development. gemini-3.1-flash-lite was the stable choice as of
 December 2026.
 
@@ -180,7 +180,7 @@ Defer PostgreSQL to Phase 10.
 in its JSON response, stating that data covers Bengaluru only.
 
 **Context:** The agent was returning Bengaluru school counts when asked
-about Maharashtra schools — a hallucination of geographic scope.
+about Maharashtra schools - a hallucination of geographic scope.
 
 **Solution:** Tool responses include:
 ```json
@@ -192,3 +192,4 @@ about Maharashtra schools — a hallucination of geographic scope.
 
 **Lesson:** Tool design is as important as model selection in agentic systems.
 The fix was in the tool, not the LLM.
+

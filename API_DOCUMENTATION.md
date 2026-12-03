@@ -1,4 +1,4 @@
-# TerraMind AI — API Documentation
+# TerraMind AI - API Documentation
 
 Base URL: `http://localhost:8000`
 Interactive docs: `http://localhost:8000/docs`
@@ -48,7 +48,7 @@ Fetch OpenStreetMap amenity or road data.
   "status": "success",
   "record_count": 6253,
   "file_size_bytes": 2527323,
-  "licence": "ODbL 1.0 — © OpenStreetMap contributors"
+  "licence": "ODbL 1.0 - © OpenStreetMap contributors"
 }
 ```
 
@@ -175,10 +175,10 @@ Full agricultural intelligence analysis.
 ```
 
 **Response includes:**
-- `satellite_analysis` — NDVI stats and vegetation health
-- `weather_analysis` — 30-day averages from NASA POWER
-- `risk_assessment` — level (LOW/MODERATE/HIGH/CRITICAL) with factors
-- `document_analysis` — RAG answer with citations (if RAG index available)
+- `satellite_analysis` - NDVI stats and vegetation health
+- `weather_analysis` - 30-day averages from NASA POWER
+- `risk_assessment` - level (LOW/MODERATE/HIGH/CRITICAL) with factors
+- `document_analysis` - RAG answer with citations (if RAG index available)
 
 ---
 

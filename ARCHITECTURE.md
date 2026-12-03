@@ -50,10 +50,10 @@ and manufacturing quality control without duplicating code.
 Responsibility: Fetch, validate, save and catalogue data from external sources.
 
 Components:
-- `BaseConnector` — abstract class enforcing consistent interface
-- `OSMConnector` — OpenStreetMap Overpass API
-- `NASAPowerConnector` — NASA POWER meteorological API
-- `IngestionRecord` — Pydantic model for data provenance
+- `BaseConnector` - abstract class enforcing consistent interface
+- `OSMConnector` - OpenStreetMap Overpass API
+- `NASAPowerConnector` - NASA POWER meteorological API
+- `IngestionRecord` - Pydantic model for data provenance
 
 Design decisions:
 - Retry logic with exponential backoff on all connectors
@@ -67,12 +67,12 @@ Design decisions:
 Responsibility: Spatial analysis, proximity queries, CRS management.
 
 Components:
-- `OSMProcessor` — loads OSM JSON into GeoPandas GeoDataFrame
-- `SatelliteProcessor` — loads Sentinel-2 bands, calculates NDVI
+- `OSMProcessor` - loads OSM JSON into GeoPandas GeoDataFrame
+- `SatelliteProcessor` - loads Sentinel-2 bands, calculates NDVI
 
 CRS strategy:
 - Storage and display: EPSG:4326 (WGS84 geographic)
-- Distance calculations: EPSG:32643 (UTM Zone 43N — Karnataka)
+- Distance calculations: EPSG:32643 (UTM Zone 43N - Karnataka)
 - Never measure distances in geographic coordinates
 
 ### C. Computer Vision Engine
@@ -81,9 +81,9 @@ CRS strategy:
 Responsibility: Industrial defect detection without labelled defect data.
 
 Components:
-- `ImagePreprocessor` — PIL/NumPy → 224×224 ImageNet-normalised tensor
-- `ResNetFeatureExtractor` — pre-trained ResNet50, 2048-dim features, CPU
-- `PCAAnomalyDetector` — PCA fitted on normal images, reconstruction error
+- `ImagePreprocessor` - PIL/NumPy → 224×224 ImageNet-normalised tensor
+- `ResNetFeatureExtractor` - pre-trained ResNet50, 2048-dim features, CPU
+- `PCAAnomalyDetector` - PCA fitted on normal images, reconstruction error
 
 Algorithm:
 1. Extract features from normal images → fit PCA
@@ -96,10 +96,10 @@ Algorithm:
 Responsibility: PDF ingestion, semantic chunking, vector search, RAG.
 
 Components:
-- `PDFExtractor` — PyMuPDF text extraction with metadata
-- `DocumentChunker` — overlapping chunks (500 chars, 100 overlap)
-- `DocumentEmbedder` — all-MiniLM-L6-v2 + FAISS IndexFlatIP
-- `RAGGenerator` — retrieval + Gemini answer generation
+- `PDFExtractor` - PyMuPDF text extraction with metadata
+- `DocumentChunker` - overlapping chunks (500 chars, 100 overlap)
+- `DocumentEmbedder` - all-MiniLM-L6-v2 + FAISS IndexFlatIP
+- `RAGGenerator` - retrieval + Gemini answer generation
 
 RAG pipeline:
 ```
@@ -113,8 +113,8 @@ Query → embed → search → top-k chunks → Gemini → grounded answer
 Responsibility: Autonomous multi-step reasoning using LangGraph ReAct.
 
 Components:
-- `TerraMindAgent` — LangGraph StateGraph with ReAct loop
-- `tools.py` — 7 @tool functions wrapping platform engines
+- `TerraMindAgent` - LangGraph StateGraph with ReAct loop
+- `tools.py` - 7 @tool functions wrapping platform engines
 
 ReAct loop:
 ```
@@ -122,13 +122,13 @@ LLM → decide tool → execute tool → observe result → LLM → ...→ final
 ```
 
 Tools available:
-1. `get_ndvi_stats` — Sentinel-2 NDVI from processed tile
-2. `get_weather_data` — NASA POWER 30-day weather
-3. `get_osm_amenities` — OSM amenity type counts
-4. `find_nearby_amenities` — proximity search with UTM distances
-5. `search_documents` — FAISS semantic document search
-6. `assess_crop_risk` — NDVI + weather threshold risk scoring
-7. `assess_urban_accessibility` — infrastructure accessibility (0-100)
+1. `get_ndvi_stats` - Sentinel-2 NDVI from processed tile
+2. `get_weather_data` - NASA POWER 30-day weather
+3. `get_osm_amenities` - OSM amenity type counts
+4. `find_nearby_amenities` - proximity search with UTM distances
+5. `search_documents` - FAISS semantic document search
+6. `assess_crop_risk` - NDVI + weather threshold risk scoring
+7. `assess_urban_accessibility` - infrastructure accessibility (0-100)
 
 Geographic scope enforcement:
 All OSM tools explicitly declare Bengaluru-only coverage in their responses,
