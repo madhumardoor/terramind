@@ -1,4 +1,4 @@
-# TerraMind AI — System Architecture
+# TerraMind AI - System Architecture
 
 ## Overview
 
