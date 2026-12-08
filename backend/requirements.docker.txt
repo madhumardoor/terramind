@@ -27,11 +27,11 @@ pillow==13.0.0
 opencv-python-headless==4.10.0.84
 
 # PyTorch — plain version for Linux (no +cpu suffix)
-torch==2.5.0
+torch==2.13.0
 torchvision==0.20.0
 
 # AI / ML
-sentence-transformers==6.3.0
+sentence-transformers==5.6.0
 faiss-cpu==1.16.0
 pymupdf==2.2
 
