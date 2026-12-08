@@ -6,6 +6,7 @@ import axios from 'axios'
 const BASE_URL = import.meta.env.VITE_API_URL || 'https://terramind-backend-n6sd.onrender.com'
 const api = axios.create({ baseURL: BASE_URL })
 
+
 export interface NdviStats {
   tile_name: string
   statistics: {
