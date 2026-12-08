@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Environment — never copy secrets into the image
+.env
+
+# Data — mounted as volumes instead
+data/
+
+# Logs
+logs/
+*.log
+
+# Tests — not needed in production image
+tests/
+
+# IDE
+.vscode/
+.idea/
+
+# Git
+.git/
+.gitignore

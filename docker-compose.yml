@@ -1,0 +1,69 @@
+# TerraMind AI — Docker Compose
+# Starts the full platform: backend + frontend
+#
+# Usage:
+#   docker-compose up --build    # First run (builds images)
+#   docker-compose up            # Subsequent runs (uses cached images)
+#   docker-compose down          # Stop all containers
+#   docker-compose logs backend  # View backend logs
+
+
+
+services:
+
+  # FastAPI backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: terramind-backend
+    ports:
+      - "8000:8000"
+    environment:
+      # App settings
+      - APP_NAME=TerraMind AI
+      - APP_ENV=production
+      - DEBUG=false
+      - LOG_LEVEL=INFO
+      # Data paths inside the container
+      - RAW_DATA_DIR=/data/raw
+      - PROCESSED_DATA_DIR=/data/processed
+      - METADATA_DIR=/data/metadata
+      - LOG_DIR=/logs
+      # API URLs
+      - NASA_POWER_BASE_URL=https://power.larc.nasa.gov/api/temporal/daily/point
+      - OSM_OVERPASS_URL=https://overpass-api.de/api/interpreter
+      # LLM — read from .env file
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.1-flash-lite}
+    volumes:
+      # Mount local data directories into the container
+      # This means data persists between container restarts
+      - ./data/raw:/data/raw
+      - ./data/processed:/data/processed
+      - ./data/metadata:/data/metadata
+      - ./logs:/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # React frontend served by Nginx
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: terramind-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  default:
+    name: terramind-network

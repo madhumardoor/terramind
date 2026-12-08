@@ -1,0 +1,50 @@
+# TerraMind AI — Docker requirements
+# Same as requirements.txt but torch uses standard PyPI (no +cpu suffix)
+# Generated from pip freeze, torch version corrected for Linux containers
+
+fastapi==0.165.0
+uvicorn[standard]==0.34.3
+pydantic==2.14.4
+pydantic-settings==2.16.3
+python-dotenv==1.2.4
+python-multipart==0.0.34
+httpx==0.28.1
+requests==2.34.2
+starlette==1.10.0
+
+# Data
+pandas==3.1.1
+numpy==2.4.6
+geopandas==1.2.0
+shapely==2.2.0
+pyproj==3.7.2
+pyogrio==0.13.0
+rasterio==1.4.4
+scipy==1.17.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+pillow==13.0.0
+opencv-python-headless==4.10.0.84
+
+# PyTorch — plain version for Linux (no +cpu suffix)
+torch==2.5.0
+torchvision==0.20.0
+
+# AI / ML
+sentence-transformers==6.3.0
+faiss-cpu==1.16.0
+pymupdf==2.2
+
+# LLM
+google-genai==3.6.1
+langchain==1.5.2
+langchain-core==1.8.5
+langchain-google-genai==4.5.3
+langgraph==1.2.24
+langgraph-prebuilt==1.1.3
+
+# Utils
+tenacity==9.1.4
+PyYAML==6.0.4
+click==8.5.1
+rich==15.0.0
