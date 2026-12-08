@@ -20,7 +20,6 @@ matplotlib
 Pillow
 opencv-python-headless
 
-torchvision==0.18.0
 transformers==4.40.0
 sentence-transformers==2.7.0
 faiss-cpu
