@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.core.logging_config import setup_logging, get_logger
+from app.core.seed import seed_data_if_missing
 from app.api.health import router as health_router
 from app.api.ingestion import router as ingestion_router
 from app.api.geospatial import router as geospatial_router
@@ -39,16 +40,7 @@ logger = get_logger(__name__)
 async def lifespan(app: FastAPI):
     """
     Manages application startup and shutdown.
-
-    The lifespan context manager replaces the older @app.on_event approach.
-    Code before `yield` runs at startup.
-    Code after `yield` runs at shutdown.
-
-    This is where we will later:
-    - Connect to PostgreSQL
-    - Connect to Redis
-    - Initialise vector database connections
-    - Start background schedulers
+    Code before `yield` runs at startup, code after at shutdown.
     """
     # --- Startup ---
     logger.info("=" * 60)
@@ -67,6 +59,9 @@ async def lifespan(app: FastAPI):
         dir_path.mkdir(parents=True, exist_ok=True)
         logger.info(f"Data directory verified: {dir_path}")
 
+    # Copy bundled seed data into the data directories if missing
+    seed_data_if_missing()
+
     logger.info("TerraMind AI is ready")
 
     yield  # Application runs here
@@ -75,7 +70,6 @@ async def lifespan(app: FastAPI):
     logger.info("TerraMind AI is shutting down")
 
 
-# Create the FastAPI application instance
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
@@ -84,23 +78,27 @@ app = FastAPI(
         "Supports Agriculture, Manufacturing, Urban Infrastructure, Environment, "
         "Logistics, Healthcare, and Real Estate intelligence modules."
     ),
-    docs_url="/docs",        # Swagger UI at http://localhost:8000/docs
-    redoc_url="/redoc",      # ReDoc UI at http://localhost:8000/redoc
+    docs_url="/docs",
+    redoc_url="/redoc",
     lifespan=lifespan,
 )
 
-# CORS middleware — allows the React frontend to call this API
-# In production, replace ["*"] with your actual frontend domain
+# CORS — allow the local dev server and the deployed Vercel frontend
+ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "https://terramindagent.vercel.app",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"] if settings.debug else ["https://yourdomain.com"],
+    allow_origins=["*"] if settings.debug else ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # Register routers
-# Each router handles a group of related endpoints
 app.include_router(health_router)
 app.include_router(ingestion_router)
 app.include_router(geospatial_router)
@@ -111,12 +109,10 @@ app.include_router(agent_router)
 app.include_router(urban_router)
 app.include_router(manufacturing_router)
 
-# Root endpoint
+
 @app.get("/", tags=["Root"])
 async def root() -> dict:
-    """
-    Root endpoint. Confirms the API is reachable.
-    """
+    """Root endpoint. Confirms the API is reachable."""
     return {
         "message": f"Welcome to {settings.app_name}",
         "version": settings.app_version,
