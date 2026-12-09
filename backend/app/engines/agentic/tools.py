@@ -1,5 +1,5 @@
-
 import json
+from functools import lru_cache
 from pathlib import Path
 from datetime import date, timedelta
 from langchain_core.tools import tool
@@ -9,7 +9,7 @@ from app.core.config import settings
 SATELLITE_DIR = Path(settings.processed_data_dir) / "satellite"
 RAG_INDEX_DIR = Path(settings.processed_data_dir) / "rag_index"
 
-from functools import lru_cache
+SCOPE_NOTE = "This data covers ONLY Bengaluru, Karnataka, India. It does NOT cover other cities, states or countries."
 
 
 @lru_cache(maxsize=1)
@@ -17,9 +17,12 @@ def _load_osm():
     """Load and parse the newest OSM file once; reused by every tool call."""
     from app.engines.geospatial.osm_processor import OSMProcessor
 
-    processor, gdf = _load_osm()
-    if gdf is None:
-        return json.dumps({"error": "No OSM data available."})
+    osm_dir = Path(settings.raw_data_dir) / "osm"
+    osm_files = sorted(osm_dir.glob("osm_amenities_*.json"), reverse=True)
+    if not osm_files:
+        return None, None
+    processor = OSMProcessor()
+    gdf = processor.load_from_file(osm_files[0])
     return processor, gdf
 
 
@@ -39,6 +42,7 @@ def get_ndvi_stats() -> str:
             stats = json.load(f)
         tile_name = stats_files[0].stem.replace("_NDVI_stats", "")
         return json.dumps({
+            "IMPORTANT_DATA_SCOPE": "Satellite tile covers Bengaluru, Karnataka, India only",
             "tile_name": tile_name,
             "ndvi_mean": stats.get("mean"),
             "ndvi_max": stats.get("max"),
@@ -68,8 +72,6 @@ def get_weather_data(latitude: float, longitude: float, location_name: str) -> s
         location_name: Human-readable name, e.g. Bengaluru
     """
     try:
-        import sys
-        sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
         from app.engines.ingestion.nasa_power_connector import NASAPowerConnector
         end_date = date.today() - timedelta(days=8)
         start_date = end_date - timedelta(days=29)
@@ -109,19 +111,12 @@ def get_osm_amenities(area_name: str) -> str:
         area_name: Name of the area, e.g. Bengaluru
     """
     try:
-        import sys
-        sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-        from app.core.config import settings
-        from app.engines.geospatial.osm_processor import OSMProcessor
-        osm_dir = settings.raw_data_dir / "osm"
-        osm_files = sorted(osm_dir.glob("osm_amenities_*.json"), reverse=True)
-        if not osm_files:
+        processor, gdf = _load_osm()
+        if gdf is None:
             return json.dumps({"error": "No OSM data available."})
-        processor = OSMProcessor()
-        gdf = processor.load_from_file(osm_files[0])
         summary = processor.get_amenity_summary(gdf)
         return json.dumps({
-            "IMPORTANT_DATA_SCOPE": "This data covers ONLY Bengaluru, Karnataka, India (bounding box 12.834-13.139N, 77.460-77.784E). It does NOT cover other cities, states or countries.",
+            "IMPORTANT_DATA_SCOPE": SCOPE_NOTE + " (bounding box 12.834-13.139N, 77.460-77.784E)",
             "data_covers": "Bengaluru, Karnataka, India only",
             "queried_area": area_name,
             "area_match": area_name.lower() in ["bengaluru", "bangalore", "karnataka"],
@@ -152,16 +147,9 @@ def find_nearby_amenities(
         amenity_type: OSM amenity type, e.g. hospital, school, bank
     """
     try:
-        import sys
-        sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-        from app.core.config import settings
-        from app.engines.geospatial.osm_processor import OSMProcessor
-        osm_dir = settings.raw_data_dir / "osm"
-        osm_files = sorted(osm_dir.glob("osm_amenities_*.json"), reverse=True)
-        if not osm_files:
+        processor, gdf = _load_osm()
+        if gdf is None:
             return json.dumps({"error": "No OSM data available."})
-        processor = OSMProcessor()
-        gdf = processor.load_from_file(osm_files[0])
         filtered = processor.filter_by_amenity(gdf, amenity_type)
         nearby = processor.find_within_radius(filtered, latitude, longitude, radius_metres)
         results = []
@@ -195,8 +183,6 @@ def search_documents(query: str) -> str:
         index_path = RAG_INDEX_DIR / "faiss_index.bin"
         if not index_path.exists():
             return json.dumps({"error": "No document index available."})
-        import sys
-        sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
         from app.engines.document.embedder import DocumentEmbedder
         embedder = DocumentEmbedder()
         embedder.load(RAG_INDEX_DIR)
@@ -263,21 +249,19 @@ def assess_urban_accessibility(latitude: float, longitude: float) -> str:
         longitude: Location longitude in decimal degrees
     """
     try:
-        import sys
-        sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
         from app.modules.urban.analyser import UrbanAnalyser
         analyser = UrbanAnalyser()
-        result   = analyser.score_accessibility(latitude, longitude, radius_m=5000)
+        result = analyser.score_accessibility(latitude, longitude, radius_m=5000)
         return json.dumps({
             "IMPORTANT_DATA_SCOPE": "Bengaluru, Karnataka, India only",
-            "overall_score":   result["overall_score"],
-            "overall_level":   result["overall_level"],
+            "overall_score": result["overall_score"],
+            "overall_level": result["overall_level"],
             "category_scores": result["category_scores"],
             "category_details": {
                 cat: {
-                    "level":       d["level"],
-                    "nearest":     d["nearest_name"],
-                    "distance_m":  d["nearest_dist_m"],
+                    "level": d["level"],
+                    "nearest": d["nearest_name"],
+                    "distance_m": d["nearest_dist_m"],
                 }
                 for cat, d in result["category_details"].items()
             },
