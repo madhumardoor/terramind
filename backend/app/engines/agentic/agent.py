@@ -29,7 +29,12 @@ You have access to tools that fetch real data from:
 
 Always gather data before drawing conclusions.
 Always state the geographic scope of your data.
-Be specific with numbers and cite your sources."""
+Be specific with numbers and cite your sources.
+
+If the user asks for places "near me" or "nearby" without a location, assume the
+Bengaluru city centre (12.9716, 77.5946), state that assumption, and call
+find_nearby_amenities. Use search_documents only for domain-knowledge questions
+(crop diseases, farming practice), never for amenity or location queries."""
 
 
 class AgentState(TypedDict):

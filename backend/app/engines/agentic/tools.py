@@ -171,23 +171,23 @@ def find_nearby_amenities(
 @tool
 def search_documents(query: str) -> str:
     """
-    Search the indexed document knowledge base for information
-    relevant to a query. Returns the most semantically similar
-    passages with source citations.
-    Use this when you need domain knowledge or document-grounded information.
+    Search the indexed document knowledge base (agriculture and
+    domain reports) and return the most relevant passages with sources.
+    Use ONLY for domain-knowledge questions such as crop diseases or
+    farming practice, never for amenity or location queries.
 
     Args:
         query: The search query, e.g. crop disease management
     """
     try:
-        index_path = RAG_INDEX_DIR / "faiss_index.bin"
-        if not index_path.exists():
+        from app.engines.document.light_rag import search
+        results = search(query, top_k=3)
+        if not results:
             return json.dumps({"error": "No document index available."})
-        from app.engines.document.embedder import DocumentEmbedder
-        embedder = DocumentEmbedder()
-        embedder.load(RAG_INDEX_DIR)
-        results = embedder.search(query, top_k=3)
-        passages = [{"text": r["text"][:300], "source": r["source_name"], "score": r["score"]} for r in results]
+        passages = [
+            {"text": r["text"][:400], "source": r["source_name"], "score": round(r["score"], 3)}
+            for r in results
+        ]
         return json.dumps({"query": query, "results": passages, "total": len(passages)})
     except Exception as e:
         return json.dumps({"error": str(e)})
