@@ -4,8 +4,10 @@ from pathlib import Path
 from datetime import date, timedelta
 from langchain_core.tools import tool
 
-SATELLITE_DIR = Path("../data/processed/satellite")
-RAG_INDEX_DIR = Path("../data/processed/rag_index")
+from app.core.config import settings
+
+SATELLITE_DIR = Path(settings.processed_data_dir) / "satellite"
+RAG_INDEX_DIR = Path(settings.processed_data_dir) / "rag_index"
 
 
 @tool

@@ -19,6 +19,7 @@ from typing import Optional
 
 from app.core.logging_config import get_logger
 from app.modules.agriculture.analyser import AgricultureAnalyser
+from app.core.config import settings
 
 logger = get_logger(__name__)
 router = APIRouter(prefix="/agriculture", tags=["Agriculture"])
@@ -39,8 +40,8 @@ async def agriculture_health() -> dict:
     from pathlib import Path
     import json
 
-    satellite_dir = Path("../data/processed/satellite")
-    rag_dir       = Path("../data/processed/rag_index")
+    satellite_dir = Path(settings.processed_data_dir) / "satellite"
+    rag_dir       = Path(settings.processed_data_dir) / "rag_index"
 
     satellite_available = bool(list(satellite_dir.glob("*_NDVI_stats.json"))) \
         if satellite_dir.exists() else False

@@ -28,8 +28,8 @@ from app.engines.document.rag_generator import RAGGenerator
 
 logger = get_logger(__name__)
 
-SATELLITE_PROCESSED_DIR = Path("../data/processed/satellite")
-RAG_INDEX_DIR           = Path("../data/processed/rag_index")
+SATELLITE_PROCESSED_DIR = Path(settings.processed_data_dir) / "satellite"
+RAG_INDEX_DIR           = Path(settings.processed_data_dir) / "rag_index"
 
 # Risk thresholds
 NDVI_STRESS_THRESHOLD    = 0.2   # Below this = vegetation stress

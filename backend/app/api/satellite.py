@@ -25,8 +25,8 @@ from app.engines.geospatial.satellite_processor import SatelliteProcessor
 logger = get_logger(__name__)
 router = APIRouter(prefix="/satellite", tags=["Satellite"])
 
-SATELLITE_RAW_DIR       = Path("../data/raw/satellite")
-SATELLITE_PROCESSED_DIR = Path("../data/processed/satellite")
+SATELLITE_RAW_DIR       = Path(settings.raw_data_dir) / "satellite"
+SATELLITE_PROCESSED_DIR = Path(settings.processed_data_dir) / "satellite"
 
 
 @router.get("/ndvi/tiles")

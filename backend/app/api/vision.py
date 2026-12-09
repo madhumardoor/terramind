@@ -41,7 +41,7 @@ logger = get_logger(__name__)
 router = APIRouter(prefix="/vision", tags=["Vision"])
 
 # Model storage directory
-MODEL_DIR = Path("../data/processed/vision_models")
+MODEL_DIR = Path(settings.processed_data_dir) / "vision_models"
 
 # Module-level singletons — loaded once, reused across requests
 _preprocessor: Optional[ImagePreprocessor] = None

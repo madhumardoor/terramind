@@ -10,6 +10,7 @@ import numpy as np
 import rasterio
 from rasterio.enums import Resampling
 from app.core.logging_config import get_logger
+from app.core.config import settings
 
 logger = get_logger(__name__)
 
@@ -97,7 +98,7 @@ class SatelliteProcessor:
     def process_safe_folder(self, safe_folder, output_dir=None):
         safe_folder = Path(safe_folder)
         if output_dir is None:
-            output_dir = Path("../data/processed/satellite")
+            output_dir = Path(settings.processed_data_dir) / "satellite"
         logger.info(f"Processing Sentinel-2 tile: {safe_folder.name}")
         red_path = self.find_band_file(safe_folder, "B04", "10m")
         nir_path = self.find_band_file(safe_folder, "B08", "10m")

@@ -27,10 +27,11 @@ from app.core.logging_config import get_logger
 from app.engines.vision.image_preprocessor import ImagePreprocessor
 from app.engines.vision.feature_extractor import ResNetFeatureExtractor
 from app.engines.vision.anomaly_detector import PCAAnomalyDetector
+from app.core.config import settings
 
 logger = get_logger(__name__)
 
-MODEL_DIR = Path("../data/processed/vision_models")
+MODEL_DIR = Path(settings.processed_data_dir) / "vision_models"
 
 
 class ManufacturingInspector:

@@ -1,0 +1,9 @@
+{
+  "n_components": 10,
+  "threshold_percentile": 95.0,
+  "threshold": 0.421221,
+  "mean_training_error": 0.292661,
+  "std_training_error": 0.105249,
+  "n_training_images": 20,
+  "explained_variance": 0.7
+}

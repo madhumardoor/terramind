@@ -1,0 +1,17 @@
+{
+  "min": -0.224,
+  "max": 0.636,
+  "mean": 0.0707,
+  "median": 0.047,
+  "std": 0.0695,
+  "p25": 0.0259,
+  "p75": 0.0945,
+  "valid_pixels": 49291584,
+  "class_coverage": {
+    "dense_vegetation": 0.0,
+    "moderate_vegetation": 5.87,
+    "sparse_vegetation": 89.93,
+    "non_vegetation": 4.2
+  },
+  "dominant_class": "sparse_vegetation"
+}
