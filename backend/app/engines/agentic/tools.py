@@ -9,6 +9,19 @@ from app.core.config import settings
 SATELLITE_DIR = Path(settings.processed_data_dir) / "satellite"
 RAG_INDEX_DIR = Path(settings.processed_data_dir) / "rag_index"
 
+from functools import lru_cache
+
+
+@lru_cache(maxsize=1)
+def _load_osm():
+    """Load and parse the newest OSM file once; reused by every tool call."""
+    from app.engines.geospatial.osm_processor import OSMProcessor
+
+    processor, gdf = _load_osm()
+    if gdf is None:
+        return json.dumps({"error": "No OSM data available."})
+    return processor, gdf
+
 
 @tool
 def get_ndvi_stats() -> str:

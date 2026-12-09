@@ -19,19 +19,32 @@ GET /agent/health
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from typing import Optional
 
 from app.core.logging_config import get_logger
 
 logger = get_logger(__name__)
 router = APIRouter(prefix="/agent", tags=["Agent"])
 
+# The agent is built once and reused across requests
+_agent = None
+
+
+def get_agent():
+    """Build the LangGraph agent on first use, then reuse it."""
+    global _agent
+    if _agent is None:
+        from app.engines.agentic.agent import TerraMindAgent
+        _agent = TerraMindAgent()
+    return _agent
+
 
 class AgentQueryRequest(BaseModel):
     query: str = Field(
-    description="Natural language question for the agent",
-    json_schema_extra={"example": "What is the vegetation health in Bengaluru and what are the agricultural risks?"},
-)
+        description="Natural language question for the agent",
+        json_schema_extra={
+            "example": "What is the vegetation health in Bengaluru and what are the agricultural risks?"
+        },
+    )
     max_steps: int = Field(
         default=10,
         ge=1,
@@ -65,12 +78,7 @@ async def agent_health() -> dict:
 async def list_tools() -> dict:
     """List all tools available to the agent with their descriptions."""
     from app.engines.agentic.tools import TERRAMIND_TOOLS
-    tools = []
-    for t in TERRAMIND_TOOLS:
-        tools.append({
-            "name":        t.name,
-            "description": t.description,
-        })
+    tools = [{"name": t.name, "description": t.description} for t in TERRAMIND_TOOLS]
     return {"total": len(tools), "tools": tools}
 
 
@@ -86,18 +94,11 @@ async def query_agent(request: AgentQueryRequest) -> AgentQueryResponse:
 
     This endpoint may take 15-60 seconds depending on
     how many tools the agent needs to call and Gemini response time.
-
-    Example queries:
-    - "What is the vegetation health in Bengaluru?"
-    - "How many hospitals are within 5km of city centre?"
-    - "Analyse agricultural conditions and assess crop risk"
-    - "What weather patterns could affect farming in Bengaluru?"
     """
     logger.info(f"Agent query received: {request.query!r}")
 
     try:
-        from app.engines.agentic.agent import TerraMindAgent
-        agent  = TerraMindAgent()
+        agent = get_agent()
         result = agent.run(
             query=request.query,
             max_steps=request.max_steps,
