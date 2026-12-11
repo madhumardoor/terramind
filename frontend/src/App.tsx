@@ -1,12 +1,15 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import {
-  Bot, Cloud, Command, Database, Droplets, Leaf, LayoutDashboard, Loader2,
+  Bot, Cloud, Command, Database, Droplets, Factory, Leaf, LayoutDashboard, Loader2,
   Map as MapIcon, MapPin, PanelLeft, Search, Sparkles, Wind,
 } from 'lucide-react'
 import {
   fetchCatalogue, fetchHealth, fetchAmenitySummary, fetchNdvi, fetchWeather,
 } from './api'
 import { StatCard } from './components/StatCard'
+import { GoalSlides } from './components/GoalSlides'
+import { SlideOver } from './components/SlideOver'
+import { ManufacturingPanel } from './components/ManufacturingPanel'
 import { DEFAULT_CENTER, type MapState } from './mapTypes'
 import { usePersisted } from './usePersisted'
 import type { AskRequest, MapJump } from './components/AgentChat'
@@ -31,13 +34,14 @@ const PanelFallback = ({ label }: { label: string }) => (
 )
 import { CommandPalette } from './components/CommandPalette'
 
-type Tab = 'overview' | 'map' | 'agent' | 'data'
+type Tab = 'overview' | 'map' | 'agent' | 'manufacturing' | 'data'
 
 const TABS: { id: Tab; label: string; icon: typeof Leaf }[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'map',      label: 'Map',      icon: MapIcon },
-  { id: 'agent',    label: 'AI Agent', icon: Bot },
-  { id: 'data',     label: 'Data',     icon: Database },
+  { id: 'overview',      label: 'Overview',      icon: LayoutDashboard },
+  { id: 'map',           label: 'Map',           icon: MapIcon },
+  { id: 'agent',         label: 'AI Agent',      icon: Bot },
+  { id: 'manufacturing', label: 'Manufacturing', icon: Factory },
+  { id: 'data',          label: 'Data',          icon: Database },
 ]
 
 const ndviColour = (m: number) => (m > 0.4 ? '#22c55e' : m > 0.2 ? '#eab308' : '#ef4444')
@@ -62,6 +66,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('overview')
   const [collapsed, setCollapsed] = useState(false)
   const [online, setOnline] = useState<boolean | null>(null)
+  const [detail, setDetail] = useState<null | 'veg' | 'weather'>(null)
 
   const ndviQ = usePersisted('ndvi', () => fetchNdvi().then(r => r.data))
   const weatherQ = usePersisted('weather', () => fetchWeather().then(r => r.data.weather_analysis as Record<string, number>))
@@ -179,6 +184,8 @@ export default function App() {
           <div className="max-w-7xl mx-auto">
             {tab === 'overview' && (
               <div className="space-y-6">
+                <GoalSlides onGo={t => go(t as Tab)} />
+
                 <div className="fade-up ai-border rounded-2xl p-px">
                   <div className="rounded-[15px] bg-ink/90 backdrop-blur p-5 md:p-6">
                     <div className="flex items-center gap-2 text-xs text-indigo-300 mb-2">
@@ -203,10 +210,12 @@ export default function App() {
 
                 <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
                   <StatCard icon={<Leaf size={18} />} title="Vegetation Health" colour={mean != null ? ndviColour(mean) : '#3b82f6'} loading={ndviQ.pending && !ndvi}
-                    text={mean != null ? ndviLabel(mean) : '—'} sub={mean != null ? `NDVI ${mean.toFixed(3)}` : undefined} />
+                    text={mean != null ? ndviLabel(mean) : '—'} sub={mean != null ? `NDVI ${mean.toFixed(3)} · details` : undefined}
+                    onClick={() => setDetail('veg')} />
                   <StatCard icon={<Cloud size={18} />} title="Temperature" colour="#38bdf8" delay={60} loading={weatherQ.pending && !weather}
                     value={weather?.mean_temperature_c ?? null} format={n => `${n.toFixed(1)}°C`}
-                    sub={weather ? `Rain ${weather.precipitation_mm_day?.toFixed(1)} mm/day` : undefined} />
+                    sub={weather ? `Rain ${weather.precipitation_mm_day?.toFixed(1)} mm/day · details` : undefined}
+                    onClick={() => setDetail('weather')} />
                   <StatCard icon={<MapPin size={18} />} title="OSM Features" colour="#a78bfa" delay={120} loading={amenityQ.pending && !amenity}
                     value={osmTotal} sub={amenity ? `${Object.keys(amenity).length} amenity types · open map` : undefined}
                     onClick={() => go('map')} />
@@ -265,6 +274,8 @@ export default function App() {
               </div>
             )}
 
+            {tab === 'manufacturing' && <ManufacturingPanel />}
+
             {tab === 'data' && (
               <Panel title="Data Catalogue" icon={<Database size={16} className="text-orange-400" />} right={`${rows.length} of ${catalogue.length}`}>
                 <div className="relative mb-3">
@@ -302,7 +313,7 @@ export default function App() {
         </main>
 
         {/* Bottom nav (mobile) */}
-        <nav className="relative z-10 md:hidden shrink-0 grid grid-cols-4 border-t border-edge bg-ink">
+        <nav className="relative z-10 md:hidden shrink-0 grid grid-cols-5 border-t border-edge bg-ink">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button key={id} onClick={() => go(id)}
               className={`py-2.5 flex flex-col items-center gap-0.5 text-[11px] ${tab === id ? 'text-white' : 'text-slate-400'}`}>
@@ -311,6 +322,38 @@ export default function App() {
           ))}
         </nav>
       </div>
+
+      <SlideOver
+        open={detail !== null}
+        onClose={() => setDetail(null)}
+        title={detail === 'veg' ? 'Vegetation health' : 'Weather summary'}
+      >
+        {detail === 'veg' && ndvi && (
+          <div className="space-y-3 text-sm text-slate-300">
+            <p>
+              Mean NDVI is <b>{ndvi.interpretation.mean_ndvi.toFixed(3)}</b> ({ndviLabel(ndvi.interpretation.mean_ndvi)}).
+              NDVI runs from -1 to 1, and values above 0.4 indicate healthy vegetation. Bengaluru reads low
+              because most of the scene is built-up land.
+            </p>
+            {Object.entries(ndvi.statistics.class_coverage).map(([k, v]) => (
+              <div key={k} className="flex justify-between border-b border-edge py-1">
+                <span>{k.replace(/_/g, ' ')}</span>
+                <span>{Number(v).toFixed(1)}%</span>
+              </div>
+            ))}
+            <p className="text-xs text-slate-500">Source: Sentinel-2, modified Copernicus data.</p>
+          </div>
+        )}
+        {detail === 'weather' && weather && (
+          <div className="space-y-2 text-sm text-slate-300">
+            <div className="flex justify-between border-b border-edge py-1"><span>Mean temperature</span><span>{weather.mean_temperature_c?.toFixed(1)} °C</span></div>
+            <div className="flex justify-between border-b border-edge py-1"><span>Rainfall</span><span>{weather.precipitation_mm_day?.toFixed(1)} mm/day</span></div>
+            <div className="flex justify-between border-b border-edge py-1"><span>Humidity</span><span>{weather.relative_humidity_pct?.toFixed(0)} %</span></div>
+            <div className="flex justify-between border-b border-edge py-1"><span>Wind</span><span>{weather.wind_speed_ms?.toFixed(1)} m/s</span></div>
+            <p className="pt-2 text-xs text-slate-500">Source: NASA POWER, 30-day average.</p>
+          </div>
+        )}
+      </SlideOver>
     </div>
   )
 }
