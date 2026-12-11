@@ -75,8 +75,16 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
     try {
       const res = await queryAgent(q)
       setMsgs(m => [...m, { role: 'agent', text: res.data.answer, result: res.data, fresh: true }])
-    } catch {
-      setMsgs(m => [...m, { role: 'agent', text: 'Agent query failed. Is the backend running?', error: true }])
+    } catch (e: any) {
+      const detail = String(e?.response?.data?.detail ?? '')
+      const busy = detail.includes('503') || detail.includes('UNAVAILABLE')
+      setMsgs(m => [...m, {
+        role: 'agent',
+        text: busy
+          ? 'The AI model is busy right now. Please try again in a minute.'
+          : 'Agent query failed. The server may be waking up, so try again in a minute.',
+        error: true,
+      }])
     } finally {
       loadingRef.current = false
       setLoading(false)
@@ -84,7 +92,6 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
   }
 
   // questions fired from the ⌘K palette / overview prompt chips
-    // questions fired from the ⌘K palette / overview prompt chips
   useEffect(() => {
     if (!ask || handled.current === ask.id) return
     handled.current = ask.id
