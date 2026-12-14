@@ -38,17 +38,26 @@ def _read_upload(upload: UploadFile) -> Image.Image:
 
 @router.get("/health")
 async def manufacturing_health() -> dict:
-    """Check Manufacturing module status and model availability."""
+    """Check Manufacturing module status, model file and PyTorch availability."""
+    import importlib.util
+
     inspector = ManufacturingInspector()
     info = inspector.get_model_info()
+    torch_ok = importlib.util.find_spec("torch") is not None
+    ready = bool(info["model_available"]) and torch_ok
+
+    if ready:
+        message = "Manufacturing module ready for inspection"
+    elif not torch_ok:
+        message = "Model file found, but PyTorch is not installed on this server. Use the full backend."
+    else:
+        message = "No model fitted. POST normal images to /manufacturing/train"
+
     return {
-        "status": "ready" if info["model_available"] else "needs_training",
+        "status": "ready" if ready else "unavailable",
         "model_available": info["model_available"],
-        "message": (
-            "Manufacturing module ready for inspection"
-            if info["model_available"]
-            else "No model fitted. POST normal images to /manufacturing/train"
-        ),
+        "torch_installed": torch_ok,
+        "message": message,
     }
 
 
