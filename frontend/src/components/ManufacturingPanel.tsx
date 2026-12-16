@@ -32,7 +32,7 @@ export function ManufacturingPanel() {
     try {
       const res = await inspectProduct(file)
       setResult(res.data)
-    } catch (e: any) {
+      } catch (e: any) {
       const status = e?.response?.status
       const detail = String(e?.response?.data?.detail ?? '')
       setError(
@@ -40,7 +40,9 @@ export function ManufacturingPanel() {
           ? detail || 'Unsupported image. Use JPEG, PNG or WebP.'
           : status === 503
             ? 'No inspection model is trained yet.'
-            : 'Inspection is not available on this server. It needs the full backend with PyTorch.',
+            : status
+              ? `Server error ${status}: ${detail || 'inspection failed.'}`
+              : 'Could not reach the server, or it ran out of memory. Try again in a minute.',
       )
     } finally {
       setLoading(false)
