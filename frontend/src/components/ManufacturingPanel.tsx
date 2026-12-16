@@ -32,14 +32,14 @@ export function ManufacturingPanel() {
     try {
       const res = await inspectProduct(file)
       setResult(res.data)
-      } catch (e: any) {
+    } catch (e: any) {
       const status = e?.response?.status
       const detail = String(e?.response?.data?.detail ?? '')
       setError(
         status === 422
           ? detail || 'Unsupported image. Use JPEG, PNG or WebP.'
           : status === 503
-            ? 'No inspection model is trained yet.'
+            ? detail || 'Inspection is not available on this server right now.'
             : status
               ? `Server error ${status}: ${detail || 'inspection failed.'}`
               : 'Could not reach the server, or it ran out of memory. Try again in a minute.',
