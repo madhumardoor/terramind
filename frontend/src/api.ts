@@ -108,5 +108,10 @@ export const fetchCatalogue = () =>
   api.get<{ total: number; datasets: CatalogueEntry[] }>('/ingestion/catalogue')
 
 // Agent query
-export const queryAgent = (query: string) =>
-  api.post<AgentResponse>('/agent/query', { query, max_steps: 10 })
+export interface ChatTurn {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export const queryAgent = (query: string, sessionId: string, history: ChatTurn[]) =>
+  api.post<AgentResponse>('/agent/query', { query, max_steps: 10, session_id: sessionId, history })

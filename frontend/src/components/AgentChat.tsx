@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import { Bot, ChevronDown, MapPin, Send, Sparkles, User } from 'lucide-react'
-import { queryAgent, type AgentResponse } from '../api'
+import { queryAgent, type AgentResponse, type ChatTurn } from '../api'
 
 interface Msg {
   role: 'user' | 'agent'
@@ -20,6 +20,40 @@ const SUGGESTIONS = [
   'Analyse agricultural risks',
   'Where are most schools concentrated?',
 ]
+
+const ID_KEY = 'terramind.chatId'
+const MSGS_KEY = 'terramind.messages'
+
+/** Browser storage can be blocked, so every read and write is guarded. */
+function readStored(key: string): string | null {
+  try { return sessionStorage.getItem(key) } catch { return null }
+}
+function writeStored(key: string, value: string) {
+  try { sessionStorage.setItem(key, value) } catch { /* memory still works until refresh */ }
+}
+
+function newChatId(): string {
+  const id = crypto.randomUUID()
+  writeStored(ID_KEY, id)
+  return id
+}
+
+function loadMessages(): Msg[] {
+  try {
+    const saved = JSON.parse(readStored(MSGS_KEY) ?? '[]') as Msg[]
+    return saved.map(m => ({ ...m, fresh: false }))
+  } catch {
+    return []
+  }
+}
+
+/** Recent messages in the shape the server expects. Error notices are left out. */
+function toHistory(msgs: Msg[]): ChatTurn[] {
+  return msgs
+    .filter(m => !m.error)
+    .slice(-10)
+    .map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text.slice(0, 4000) }))
+}
 
 /** Pull an amenity type / radius out of the agent's tool calls so we can show it on the map. */
 function mapJumpFrom(result?: AgentResponse): MapJump | null {
@@ -54,7 +88,8 @@ function Typed({ text, animate, onTick }: { text: string; animate: boolean; onTi
 }
 
 export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => void; ask: AskRequest | null }) {
-  const [msgs, setMsgs] = useState<Msg[]>([])
+  const [msgs, setMsgs] = useState<Msg[]>(loadMessages)
+  const [chatId, setChatId] = useState(() => readStored(ID_KEY) ?? newChatId())
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState<number | null>(null)
@@ -65,6 +100,15 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
   const scroll = () => end.current?.scrollIntoView({ block: 'end' })
   useEffect(() => { scroll() }, [msgs, loading]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => { writeStored(MSGS_KEY, JSON.stringify(msgs)) }, [msgs])
+
+  const startNewChat = () => {
+    if (loadingRef.current) return
+    setChatId(newChatId())
+    setMsgs([])
+    setOpen(null)
+  }
+
   const send = async (q: string) => {
     q = q.trim()
     if (!q || loadingRef.current) return
@@ -73,7 +117,7 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
     setMsgs(m => [...m, { role: 'user', text: q }])
     setLoading(true)
     try {
-      const res = await queryAgent(q)
+      const res = await queryAgent(q, chatId, toHistory(msgs))
       setMsgs(m => [...m, { role: 'agent', text: res.data.answer, result: res.data, fresh: true }])
     } catch (e: any) {
       const detail = String(e?.response?.data?.detail ?? '')
@@ -106,6 +150,12 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
         </span>
         <span className="text-sm font-medium">TerraMind Agent</span>
         <span className="text-xs text-slate-400 ml-auto">LangGraph + Gemini</span>
+        {msgs.length > 0 && (
+          <button onClick={startNewChat} disabled={loading}
+            className="text-xs border border-edge rounded-full px-2.5 py-1 text-slate-300 hover:border-indigo-400/50 disabled:opacity-40">
+            New chat
+          </button>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
