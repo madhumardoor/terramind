@@ -17,9 +17,12 @@ GET /agent/health
     Check agent availability.
 """
 
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from app.core.chat_memory import load_history, save_turn
 from app.core.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -38,6 +41,11 @@ def get_agent():
     return _agent
 
 
+class ChatMessage(BaseModel):
+    role:    Literal["user", "assistant"]
+    content: str
+
+
 class AgentQueryRequest(BaseModel):
     query: str = Field(
         description="Natural language question for the agent",
@@ -50,6 +58,15 @@ class AgentQueryRequest(BaseModel):
         ge=1,
         le=20,
         description="Maximum reasoning steps (1-20)",
+    )
+    history: list[ChatMessage] = Field(
+        default_factory=list,
+        description="Earlier messages in this chat, oldest first",
+    )
+    session_id: str | None = Field(
+        default=None,
+        pattern=r"^[A-Za-z0-9_-]{16,64}$",
+        description="Random chat ID. Earlier messages are then kept in Redis",
     )
 
 
@@ -83,7 +100,7 @@ async def list_tools() -> dict:
 
 
 @router.post("/query", response_model=AgentQueryResponse)
-async def query_agent(request: AgentQueryRequest) -> AgentQueryResponse:
+def query_agent(request: AgentQueryRequest) -> AgentQueryResponse:
     """
     Send a natural language question to the TerraMind AI agent.
 
@@ -99,10 +116,18 @@ async def query_agent(request: AgentQueryRequest) -> AgentQueryResponse:
 
     try:
         agent = get_agent()
+        history = [message.model_dump() for message in request.history]
+        if request.session_id:
+            history = load_history(request.session_id) or history
+
         result = agent.run(
             query=request.query,
             max_steps=request.max_steps,
+            history=history,
         )
+
+        if request.session_id:
+            save_turn(request.session_id, request.query, result["answer"])
 
         return AgentQueryResponse(
             query=result["query"],

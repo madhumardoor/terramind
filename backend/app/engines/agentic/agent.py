@@ -1,16 +1,19 @@
-
 from typing import Annotated
 from langgraph.graph import StateGraph, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from typing_extensions import TypedDict
 from app.core.config import settings
 from app.core.logging_config import get_logger
 from app.engines.agentic.tools import TERRAMIND_TOOLS
 
 logger = get_logger(__name__)
+
+# Only recent messages are sent to the model, to limit delay and quota use
+MAX_HISTORY_MESSAGES = 10
+MAX_HISTORY_CHARS = 4000
 
 AGENT_SYSTEM_PROMPT = """You are TerraMind AI, an autonomous geospatial intelligence agent.
 
@@ -78,15 +81,18 @@ class TerraMindAgent:
         graph.add_edge("tools", "llm")
         return graph.compile()
 
-    def run(self, query: str, max_steps: int = 10) -> dict:
+    def run(self, query: str, max_steps: int = 10, history: list[dict] | None = None) -> dict:
         """Run the agent on a query. Returns answer, steps taken and tool calls made."""
         logger.info(f"Agent starting: {query!r}")
-        messages = [
-            SystemMessage(content=AGENT_SYSTEM_PROMPT),
-            HumanMessage(content=query),
-        ]
+        messages = [SystemMessage(content=AGENT_SYSTEM_PROMPT)]
+        for item in (history or [])[-MAX_HISTORY_MESSAGES:]:
+            content = item["content"][:MAX_HISTORY_CHARS]
+            if content.strip():
+                message_type = HumanMessage if item["role"] == "user" else AIMessage
+                messages.append(message_type(content=content))
+        messages.append(HumanMessage(content=query))
         result = self.graph.invoke({"messages": messages}, config={"recursion_limit": max_steps})
-        
+
         final_message = result["messages"][-1]
         raw_content = getattr(final_message, "content", str(final_message))
 
@@ -110,4 +116,3 @@ class TerraMindAgent:
                 steps.append(f"Got result from: {msg.name}")
         logger.info(f"Agent completed: {len(tool_calls)} tool calls")
         return {"query": query, "answer": answer, "steps": steps, "tool_calls": tool_calls, "total_steps": len(steps)}
-        

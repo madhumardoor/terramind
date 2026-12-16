@@ -39,3 +39,5 @@ rich
 pytest
 pytest-asyncio
 anyio
+
+redis>=5
