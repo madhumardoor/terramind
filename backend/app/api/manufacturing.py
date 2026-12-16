@@ -7,9 +7,16 @@ POST /manufacturing/inspect   Inspect image for defects
 POST /manufacturing/train     Train on normal product images
 GET  /manufacturing/model     Model information
 GET  /manufacturing/health    Module health check
+
+Set ENABLE_INSPECTION=false on small servers (for example Render free,
+512 MB) to block inspection and training, which load ResNet50 and can
+crash the whole backend.
 """
 
+import importlib.util
 import io
+import os
+
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from PIL import Image
 
@@ -20,6 +27,23 @@ logger = get_logger(__name__)
 router = APIRouter(prefix="/manufacturing", tags=["Manufacturing"])
 
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/bmp", "image/tiff", "image/webp"}
+
+DISABLED_MESSAGE = (
+    "Product inspection is turned off on this demo server because it has "
+    "too little memory. It needs the full backend."
+)
+
+
+def _inspection_enabled() -> bool:
+    """Inspection is on unless ENABLE_INSPECTION is set to a false value."""
+    value = os.getenv("ENABLE_INSPECTION", "true").strip().lower()
+    return value not in {"false", "0", "no", "off"}
+
+
+def _require_inspection() -> None:
+    """Refuse the request before any model is loaded."""
+    if not _inspection_enabled():
+        raise HTTPException(status_code=503, detail=DISABLED_MESSAGE)
 
 
 def _read_upload(upload: UploadFile) -> Image.Image:
@@ -38,18 +62,20 @@ def _read_upload(upload: UploadFile) -> Image.Image:
 
 @router.get("/health")
 async def manufacturing_health() -> dict:
-    """Check Manufacturing module status, model file and PyTorch availability."""
-    import importlib.util
-
+    """Check module status, model file, ML libraries and the on/off setting."""
     inspector = ManufacturingInspector()
     info = inspector.get_model_info()
     torch_ok = importlib.util.find_spec("torch") is not None
-    ready = bool(info["model_available"]) and torch_ok
+    torchvision_ok = importlib.util.find_spec("torchvision") is not None
+    enabled = _inspection_enabled()
+    ready = enabled and bool(info["model_available"]) and torch_ok and torchvision_ok
 
     if ready:
         message = "Manufacturing module ready for inspection"
-    elif not torch_ok:
-        message = "Model file found, but PyTorch is not installed on this server. Use the full backend."
+    elif not enabled:
+        message = DISABLED_MESSAGE
+    elif not (torch_ok and torchvision_ok):
+        message = "PyTorch or torchvision is not installed on this server. Use the full backend."
     else:
         message = "No model fitted. POST normal images to /manufacturing/train"
 
@@ -57,6 +83,8 @@ async def manufacturing_health() -> dict:
         "status": "ready" if ready else "unavailable",
         "model_available": info["model_available"],
         "torch_installed": torch_ok,
+        "torchvision_installed": torchvision_ok,
+        "inspection_enabled": enabled,
         "message": message,
     }
 
@@ -81,6 +109,7 @@ def inspect_product(
 
     Requires a fitted model. POST normal images to /manufacturing/train first.
     """
+    _require_inspection()
     logger.info(f"Inspection requested: {file.filename}")
 
     pil_image = _read_upload(file)
@@ -111,6 +140,8 @@ def train_model(
     Upload at least 10 defect-free product images.
     The model learns what normal looks like and flags deviations.
     """
+    _require_inspection()
+
     if len(files) < 10:
         raise HTTPException(
             status_code=422,
