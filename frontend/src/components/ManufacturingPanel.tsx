@@ -9,6 +9,8 @@ export function ManufacturingPanel() {
   const [result, setResult] = useState<InspectResult | null>(null)
   const [error, setError] = useState('')
   const input = useRef<HTMLInputElement>(null)
+  // counts picks and runs, so a late reply is never shown under a different image
+  const request = useRef(0)
 
   useEffect(() => {
     if (!file) { setPreview(''); return }
@@ -19,6 +21,8 @@ export function ManufacturingPanel() {
 
   const pick = (f?: File | null) => {
     if (!f) return
+    request.current += 1
+    setLoading(false)
     setFile(f)
     setResult(null)
     setError('')
@@ -26,17 +30,22 @@ export function ManufacturingPanel() {
 
   const run = async () => {
     if (!file || loading) return
+    const mine = ++request.current
     setLoading(true)
     setError('')
     setResult(null)
     try {
       const res = await inspectProduct(file)
+      if (mine !== request.current) return
       setResult(res.data)
     } catch (e: any) {
+      if (mine !== request.current) return
       const status = e?.response?.status
       const detail = String(e?.response?.data?.detail ?? '')
       setError(
-        status === 422
+        status === 413 || status === 429 || status === 502
+          ? detail || 'Inspection failed. Please try again.'
+          : status === 422
           ? detail || 'Unsupported image. Use JPEG, PNG or WebP.'
           : status === 503
             ? detail || 'Inspection is not available on this server right now.'
@@ -45,11 +54,13 @@ export function ManufacturingPanel() {
               : 'Could not reach the server, or it ran out of memory. Try again in a minute.',
       )
     } finally {
-      setLoading(false)
+      if (mine === request.current) setLoading(false)
     }
   }
 
   const bad = !!result?.is_defective
+  const unsure = result?.label === 'UNCERTAIN'
+  const tone = unsure ? 'text-amber-300' : bad ? 'text-red-400' : 'text-green-400'
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -97,10 +108,11 @@ export function ManufacturingPanel() {
         {!result && !error && <div className="text-sm text-slate-400">Upload an image and press Inspect.</div>}
         {result && (
           <div className="space-y-4">
-            <div className={`flex items-center gap-2 text-2xl font-bold ${bad ? 'text-red-400' : 'text-green-400'}`}>
-              {bad ? <AlertTriangle /> : <CheckCircle2 />}
+            <div className={`flex items-center gap-2 text-2xl font-bold ${tone}`}>
+              {bad || unsure ? <AlertTriangle /> : <CheckCircle2 />}
               {result.label}
             </div>
+            {result.confidence != null && (
             <div>
               <div className="mb-1 flex justify-between text-xs text-slate-400">
                 <span>Confidence</span>
@@ -113,16 +125,29 @@ export function ManufacturingPanel() {
                 />
               </div>
             </div>
+            )}
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div className="rounded-xl border border-edge bg-slate-900/60 p-3">
                 <div className="text-xs text-slate-400">Risk level</div>
                 {result.risk_level}
               </div>
               <div className="rounded-xl border border-edge bg-slate-900/60 p-3">
-                <div className="text-xs text-slate-400">Score / threshold</div>
-                {Number(result.anomaly_score).toFixed(3)} / {Number(result.threshold).toFixed(3)}
+                <div className="text-xs text-slate-400">
+                  {result.engine === 'gemini' ? 'Checked by' : 'Score / threshold'}
+                </div>
+                {result.engine === 'gemini'
+                  ? 'Gemini (visual check)'
+                  : `${Number(result.anomaly_score).toFixed(3)} / ${Number(result.threshold).toFixed(3)}`}
               </div>
             </div>
+            {result.summary && <p className="text-sm leading-relaxed text-slate-200">{result.summary}</p>}
+            {!!result.defects?.length && (
+              <ul className="list-disc space-y-1 pl-4 text-sm text-slate-300">
+                {result.defects.map((d, i) => (
+                  <li key={i}>{d.type}{d.location && `, ${d.location}`} ({d.severity})</li>
+                ))}
+              </ul>
+            )}
             <p className="text-sm leading-relaxed text-slate-300">{result.recommendation}</p>
           </div>
         )}

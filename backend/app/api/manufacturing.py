@@ -11,16 +11,28 @@ GET  /manufacturing/health    Module health check
 Set ENABLE_INSPECTION=false on small servers (for example Render free,
 512 MB) to block inspection and training, which load ResNet50 and can
 crash the whole backend.
+
+Set INSPECTION_ENGINE=gemini to inspect with Gemini instead. It needs no
+training or local model, so it works even when ENABLE_INSPECTION=false.
 """
 
 import importlib.util
 import io
 import os
+import time
+from collections import deque
+from threading import Lock
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from PIL import Image
 
+from app.core.config import settings
 from app.core.logging_config import get_logger
+from app.modules.manufacturing.gemini_inspector import (
+    MAX_BYTES,
+    InspectionError,
+    inspect_with_gemini,
+)
 from app.modules.manufacturing.inspector import ManufacturingInspector
 
 logger = get_logger(__name__)
@@ -46,6 +58,29 @@ def _require_inspection() -> None:
         raise HTTPException(status_code=503, detail=DISABLED_MESSAGE)
 
 
+def _use_gemini() -> bool:
+    return os.getenv("INSPECTION_ENGINE", "local").strip().lower() == "gemini"
+
+
+# Protects the Gemini quota, because the demo has no sign-in
+MAX_PER_MINUTE = 10
+_recent: deque = deque()
+_recent_lock = Lock()
+
+
+def _check_rate() -> None:
+    with _recent_lock:
+        now = time.monotonic()
+        while _recent and now - _recent[0] >= 60:
+            _recent.popleft()
+        if len(_recent) >= MAX_PER_MINUTE:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many inspections. Please wait a minute.",
+            )
+        _recent.append(now)
+
+
 def _read_upload(upload: UploadFile) -> Image.Image:
     """Read uploaded file as PIL Image."""
     if upload.content_type not in ALLOWED_TYPES:
@@ -63,6 +98,15 @@ def _read_upload(upload: UploadFile) -> Image.Image:
 @router.get("/health")
 async def manufacturing_health() -> dict:
     """Check module status, model file, ML libraries and the on/off setting."""
+    if _use_gemini():
+        ready = bool(settings.gemini_api_key)
+        return {
+            "status": "ready" if ready else "unavailable",
+            "engine": "gemini",
+            "inspection_enabled": True,
+            "message": "Gemini inspection ready" if ready else "The Gemini API key is missing.",
+        }
+
     inspector = ManufacturingInspector()
     info = inspector.get_model_info()
     torch_ok = importlib.util.find_spec("torch") is not None
@@ -109,6 +153,13 @@ def inspect_product(
 
     Requires a fitted model. POST normal images to /manufacturing/train first.
     """
+    if _use_gemini():
+        _check_rate()
+        try:
+            return inspect_with_gemini(file.file.read(MAX_BYTES + 1), product_id)
+        except InspectionError as e:
+            raise HTTPException(status_code=e.status, detail=e.message)
+
     _require_inspection()
     logger.info(f"Inspection requested: {file.filename}")
 

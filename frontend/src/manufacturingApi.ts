@@ -6,10 +6,13 @@ const client = axios.create({ baseURL: BASE_URL, timeout: 180000 })
 export interface InspectResult {
   product_id: string
   label: string
-  is_defective: boolean
-  confidence: number
-  anomaly_score: number
-  threshold: number
+  is_defective: boolean | null // null when the image could not be judged
+  confidence: number | null
+  anomaly_score: number | null
+  threshold: number | null
+  engine?: string
+  summary?: string
+  defects?: Array<{ type: string; location: string; severity: string }>
   risk_level: string
   recommendation: string
   timestamp: string
