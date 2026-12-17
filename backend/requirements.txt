@@ -20,8 +20,6 @@ matplotlib
 Pillow
 opencv-python-headless
 
-transformers==4.40.0
-sentence-transformers==2.7.0
 faiss-cpu
 PyMuPDF
 

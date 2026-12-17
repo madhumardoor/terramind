@@ -10,6 +10,8 @@ Model: all-MiniLM-L6-v2
     - Good semantic understanding for English text
 """
 
+from __future__ import annotations
+
 import json
 import pickle
 from pathlib import Path
@@ -17,7 +19,6 @@ from typing import Optional
 
 import numpy as np
 import faiss
-from sentence_transformers import SentenceTransformer
 
 from app.core.logging_config import get_logger
 
@@ -49,6 +50,9 @@ class DocumentEmbedder:
 
     def _load_model(self) -> SentenceTransformer:
         if self.model is None:
+            # Imported here: the lightweight server does not install this package
+            from sentence_transformers import SentenceTransformer
+
             logger.info(f"Loading embedding model: {self.model_name}")
             self.model = SentenceTransformer(self.model_name)
             logger.info(f"Embedding model loaded. Dimension: {EMBEDDING_DIM}")

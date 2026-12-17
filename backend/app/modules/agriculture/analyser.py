@@ -15,6 +15,7 @@ Workflow:
     5. Assess overall agricultural risk level
 """
 
+import importlib.util
 import json
 from datetime import date, timedelta
 from pathlib import Path
@@ -131,6 +132,10 @@ class AgricultureAnalyser:
 
         if not index_path.exists():
             logger.warning("No RAG index found — skipping document analysis")
+            return None
+
+        if importlib.util.find_spec("sentence_transformers") is None:
+            logger.warning("sentence-transformers is not installed, skipping document analysis")
             return None
 
         embedder = DocumentEmbedder()
