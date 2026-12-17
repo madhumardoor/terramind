@@ -5,6 +5,27 @@ Format follows Keep a Changelog: https://keepachangelog.com
 
 ---
 
+## [0.10.0] - 2026-12-17 - Live demo, chat memory, Gemini inspection
+
+### Added
+- Live deployment: frontend on Vercel, backend on Render
+- Manufacturing tab in the dashboard
+- Agent chat memory using Redis, with a New chat button
+- Gemini visual inspection (INSPECTION_ENGINE=gemini), no training needed
+- UNCERTAIN result when an image cannot be judged
+- ENABLE_INSPECTION setting for low-memory servers
+- Upload size checks and a limit of 10 inspections per minute
+- 21 inspection tests (75 in total)
+
+### Fixed
+- Backend crashing on inspection (over 512 MB of memory on the free tier)
+- CORS for Vercel domains
+- Manufacturing panel hiding the server's error message
+- A late inspection result appearing under a newly chosen image
+- A slow agent reply blocking other requests
+
+---
+
 ## [0.9.0] - 2026-12-03 - Platform complete (local prototype)
 
 ### Added
@@ -131,4 +152,3 @@ Format follows Keep a Changelog: https://keepachangelog.com
 - GET /health and GET /health/detailed
 - .gitignore, README.md, PROJECT_PROGRESS.md
 - Git repository initialised and pushed to GitHub
-

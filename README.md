@@ -2,6 +2,10 @@
 
 An autonomous, multimodal, multi-industry geospatial intelligence platform that combines satellite imagery, real-time weather data, computer vision, and document intelligence into a unified AI system.
 
+**Live demo:** [terramindagent.vercel.app](https://terramindagent.vercel.app) (free hosting, so the first request after a quiet spell can be slow)
+
+This is a tested prototype, not a production system: it has no authentication and no database.
+
 ---
 
 ## What TerraMind AI Does
@@ -10,7 +14,8 @@ TerraMind AI collects, processes, analyses and interprets real-world data from m
 
 - **Satellite Image Analysis** — Sentinel-2 NDVI vegetation health mapping
 - **Geospatial Intelligence** — OpenStreetMap spatial queries and proximity analysis
-- **Computer Vision** — ResNet50 + PCA industrial anomaly detection
+- **Product Inspection** — Gemini visual check (no training), or ResNet50 + PCA anomaly detection
+- **AI Agent** — LangGraph agent that picks its own tools and remembers the conversation
 - **Document Intelligence** — PDF extraction, semantic chunking, FAISS vector search
 - **Retrieval-Augmented Generation** — Gemini-grounded question answering with citations
 - **Weather Analytics** — NASA POWER meteorological data integration
@@ -18,17 +23,27 @@ TerraMind AI collects, processes, analyses and interprets real-world data from m
 
 ---
 
-## Supported Industries
+## Industry Modules
 
 | Industry | Capabilities |
 |---|---|
 | Agriculture | NDVI crop health, weather risk, agricultural document Q&A |
-| Manufacturing | Visual defect detection, anomaly scoring, inspection reports |
-| Urban Infrastructure | Amenity mapping, accessibility analysis, proximity search |
-| Environment | Land cover analysis, vegetation monitoring |
-| Healthcare | Facility mapping, accessibility analysis |
-| Logistics | Route and geographic distribution analysis |
-| Real Estate | Location intelligence, infrastructure analysis |
+| Manufacturing | Visual defect inspection |
+| Urban Infrastructure | Amenity mapping, accessibility score, proximity search |
+
+Geospatial data covers Bengaluru, Karnataka only.
+
+---
+
+## Product Inspection
+
+| | `INSPECTION_ENGINE=gemini` | `INSPECTION_ENGINE=local` (default) |
+|---|---|---|
+| Training | None | 10 or more defect-free images of one product |
+| Runs on the 512 MB live server | Yes | No (runs out of memory) |
+| Result | NORMAL, DEFECTIVE or UNCERTAIN, with a description | NORMAL or DEFECTIVE, with an anomaly score |
+
+The Gemini check is a visual opinion. It can miss small or internal defects, and uploaded images are sent to Google. Have a person confirm anything that matters. The local model's scores have not been validated.
 
 ---
 
@@ -41,8 +56,9 @@ TerraMind AI collects, processes, analyses and interprets real-world data from m
 - **PyTorch** — ResNet50 feature extraction
 - **Scikit-learn** — PCA anomaly detection
 - **Sentence Transformers** — all-MiniLM-L6-v2 embeddings
-- **FAISS** — vector similarity search
-- **Google Gemini** — RAG answer generation
+- **FAISS** — vector similarity search (local); NumPy with Gemini embeddings (live)
+- **LangGraph** — agent workflow
+- **Google Gemini** — agent, RAG answers and image inspection
 
 ### Geospatial
 - **GeoPandas** · **Shapely** · **Rasterio** · **OSMnx**
@@ -53,11 +69,13 @@ TerraMind AI collects, processes, analyses and interprets real-world data from m
 ### Data Engineering
 - **Pandas** · **NumPy** · **PyMuPDF** · **PyArrow**
 
+### Frontend
+- **React** · **TypeScript** · **Vite** · **MapLibre GL JS** · **Recharts**
+
 ### Infrastructure
-- **Docker** (Phase 10)
-- **PostgreSQL + PostGIS** (Phase 10)
-- **Qdrant** vector database (Phase 10)
-- **Redis + Celery** (Phase 10)
+- **Vercel** (frontend) and **Render** (backend)
+- **Redis** (Render Key Value) for chat memory
+- Planned: PostgreSQL + PostGIS, Qdrant, Celery, CI/CD
 
 ---
 
@@ -67,30 +85,19 @@ TerraMind AI collects, processes, analyses and interprets real-world data from m
 terramind/
 ├── backend/
 │   ├── app/
-│   │   ├── api/              # FastAPI route handlers
-│   │   │   ├── health.py
-│   │   │   ├── ingestion.py
-│   │   │   ├── geospatial.py
-│   │   │   ├── vision.py
-│   │   │   ├── satellite.py
-│   │   │   └── agriculture.py
-│   │   ├── core/             # Config and logging
-│   │   ├── engines/          # Shared AI engines
-│   │   │   ├── ingestion/    # Data connectors
-│   │   │   ├── geospatial/   # Spatial analysis
-│   │   │   ├── vision/       # Computer vision
-│   │   │   └── document/     # RAG pipeline
-│   │   ├── modules/
-│   │   │   └── agriculture/  # Agriculture industry module
+│   │   ├── api/         # FastAPI route handlers
+│   │   ├── core/        # Config, logging, chat memory
+│   │   ├── engines/     # Ingestion, geospatial, vision, documents, agent
+│   │   ├── modules/     # Industry modules
 │   │   └── main.py
-│   ├── tests/                # 54 automated tests
+│   ├── seed_data/       # Data copied in at startup
+│   ├── tests/           # Automated tests
 │   └── requirements.txt
-├── data/
-│   ├── raw/                  # Ingested datasets (not committed)
-│   └── processed/            # Outputs (not committed)
-├── scripts/                  # Integration test scripts
+├── frontend/src/        # React dashboard
 └── docs/
 ```
+
+Branches: `main` is the lightweight deployed version; `full-features` has the full machine learning stack (run it in GitHub Codespaces).
 
 ---
 
@@ -132,6 +139,15 @@ Edit `backend/.env` and add your API keys:
 GEMINI_API_KEY=your_google_gemini_api_key
 ```
 
+Optional environment variables:
+
+| Variable | Effect |
+|---|---|
+| `INSPECTION_ENGINE` | `gemini` or `local` (default) |
+| `ENABLE_INSPECTION` | `false` turns off local inspection and training on small servers |
+| `REDIS_URL` | Stores chat memory in Redis (10 messages, 24 hours). Set it on the server |
+| `VITE_API_URL` | Frontend: address of the backend |
+
 Free API keys:
 - **Google Gemini** — [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)
 - **NASA POWER** — No key required
@@ -147,9 +163,36 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 API documentation available at: `http://localhost:8000/docs`
 
+### Run the dashboard
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+It opens at `http://localhost:5173`. Set `VITE_API_URL=http://localhost:8000` to use your local backend.
+
 ---
 
 ## API Endpoints
+
+The main endpoints are below; `/docs` lists all of them.
+
+### Agent
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/agent/query` | Ask a question (optional `session_id` and `history`) |
+| GET | `/agent/tools` | List agent tools |
+| GET | `/agent/health` | Agent status |
+
+### Manufacturing Module
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/manufacturing/inspect` | Inspect a product image |
+| POST | `/manufacturing/train` | Train the local model |
+| GET | `/manufacturing/model` | Local model details |
+| GET | `/manufacturing/health` | Module status |
 
 ### Health
 | Method | Endpoint | Description |
@@ -218,7 +261,6 @@ Verified on Bengaluru, Karnataka, India:
 | NASA POWER weather | 30 days, 7 parameters |
 | Sentinel-2 NDVI pixels processed | 49,291,584 |
 | Mean NDVI (November 2026) | 0.07 (urban dominant) |
-| Anomaly detection | Normal vs defect classified at 100% confidence |
 
 ---
 
@@ -229,32 +271,28 @@ cd backend
 pytest tests/ -v
 ```
 
-**54 tests passing** across:
+**75 tests passing** across:
 - `test_osm_connector.py` — 12 tests
 - `test_nasa_power_connector.py` — 13 tests
 - `test_ingestion_api.py` — 10 tests
 - `test_osm_processor.py` — 19 tests
+- `test_gemini_inspection.py` — 21 tests (simulated Gemini replies)
 
 ---
 
 ## Architecture
 
 ```
-                        TerraMind AI Platform
-                        
-  Data Sources              Engines                  Industry Modules
-  ───────────               ───────                  ────────────────
-  OpenStreetMap    →   Geospatial Engine    →    Urban Infrastructure
-  NASA POWER       →   Data Ingestion       →    Agriculture
-  Sentinel-2       →   Satellite Processor  →    Environment
-  PDFs/Documents   →   Document RAG         →    Healthcare
-  Images           →   Vision Engine        →    Manufacturing
-                                                  Logistics
-                                                  Real Estate
-                        
+  Data Sources       Engines                  Industry Modules
+  OpenStreetMap  →   Geospatial Engine    →   Urban Infrastructure
+  NASA POWER     →   Data Ingestion       →   Agriculture
+  Sentinel-2     →   Satellite Processor  →   Agriculture
+  Documents      →   Document RAG         →   Agriculture
+  Images         →   Gemini / Vision      →   Manufacturing
+
+              LangGraph Agent  ↔  Redis chat memory
                         FastAPI REST API
-                        
-                        React Frontend (Phase 9)
+                        React Dashboard
 ```
 
 ---
@@ -269,10 +307,10 @@ pytest tests/ -v
 | 4 | Computer vision engine | Complete |
 | 5 | Satellite AI — Sentinel-2 NDVI | Complete |
 | 6 | Document intelligence and RAG | Complete |
-| 7 | Agentic AI workflows | Planned |
-| 8 | Industry modules — Agriculture | Complete |
-| 9 | React frontend dashboard | In Progress |
-| 10 | Docker, CI/CD, AWS deployment | Planned |
+| 7 | Agentic AI workflows | Complete |
+| 8 | Industry modules — Agriculture, Urban, Manufacturing | Complete |
+| 9 | React frontend dashboard | Complete |
+| 10 | Deployment, Docker, CI/CD | Deployed on Render and Vercel; Docker and CI/CD not finished |
 
 ---
 
@@ -287,6 +325,6 @@ GitHub: [madhumardoor](https://github.com/madhumardoor)
 
 ## Licence
 
-This project is for portfolio and research purposes.  
-All third-party data sources are used in accordance with their respective licences.  
+This project is for portfolio and research purposes.
+All third-party data sources are used in accordance with their respective licences.
 See Data Sources section for attribution requirements.
