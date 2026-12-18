@@ -1,10 +1,9 @@
-/* TerraMind landing: design tokens and shared effects (scoped to .tm-landing) */
+/* TerraMind landing: tokens and shared effects (scoped to .tm-landing) */
 .tm-landing {
   --tm-navy: #0b1220;
   --tm-blue: #14243a;
   --tm-emerald: #10b981;
   --tm-teal: #14b8a6;
-  --tm-white: #ffffff;
   --tm-soft: #f5f8f7;
   --tm-ink: #0b1220;
   --tm-muted: #5b6b7f;
@@ -22,42 +21,35 @@
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-
 .tm-landing * { box-sizing: border-box; }
+.tm-landing button { cursor: pointer; }
 
-/* Editorial headings use a serif stack that ships with every OS */
 .tm-landing .tm-display {
   font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
   letter-spacing: -0.02em;
   line-height: 1.05;
 }
-
 .tm-landing .tm-gradient-text {
   background: linear-gradient(100deg, var(--tm-emerald), var(--tm-teal) 60%, #38bdf8);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-
 .tm-landing .tm-card {
-  background: var(--tm-white);
+  background: #fff;
   border: 1px solid var(--tm-line);
   border-radius: 24px;
   box-shadow: var(--tm-shadow);
-  transition: transform 0.35s ease, box-shadow 0.35s ease;
+  transition: box-shadow 0.35s ease;
 }
-.tm-landing .tm-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--tm-shadow-lg);
-}
+.tm-landing .tm-card:hover { box-shadow: var(--tm-shadow-lg); }
 
 .tm-landing .tm-glass {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
-
 .tm-landing .tm-btn-primary {
   background: linear-gradient(135deg, var(--tm-emerald), var(--tm-teal));
   color: #04201a;
@@ -66,30 +58,40 @@
   box-shadow: 0 8px 24px -8px rgba(16, 185, 129, 0.6);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-.tm-landing .tm-btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 12px 28px -8px rgba(16, 185, 129, 0.75);
+.tm-landing .tm-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 28px -8px rgba(16, 185, 129, 0.8); }
+.tm-landing .tm-btn-ghost {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #fff;
+  border-radius: 999px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.tm-landing .tm-btn-ghost:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.5); }
+
+.tm-landing .tm-grid-bg {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
 }
 
-/* Scroll-reveal helper (Phase 3+ uses it) */
-.tm-landing .tm-reveal {
-  opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.7s ease, transform 0.7s ease;
-}
-.tm-landing .tm-reveal.tm-in {
-  opacity: 1;
-  transform: none;
-}
+.tm-landing .tm-reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.8s ease, transform 0.8s ease; }
+.tm-landing .tm-reveal.tm-in { opacity: 1; transform: none; }
 
-@keyframes tm-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
-}
+@keyframes tm-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes tm-dash { to { stroke-dashoffset: -28; } }
+@keyframes tm-scan { 0% { transform: translateY(0); } 100% { transform: translateY(130px); } }
+@keyframes tm-ping { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes tm-bar { from { width: 0; } to { width: 100%; } }
+
 .tm-landing .tm-float { animation: tm-float 6s ease-in-out infinite; }
+.tm-landing .tm-flow { animation: tm-dash 1.2s linear infinite; }
+.tm-landing .tm-scan { animation: tm-scan 2.4s ease-in-out infinite alternate; }
+.tm-landing .tm-ping { animation: tm-ping 1.8s ease-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .tm-landing { scroll-behavior: auto; }
-  .tm-landing .tm-float { animation: none; }
+  .tm-landing .tm-float, .tm-landing .tm-flow, .tm-landing .tm-scan, .tm-landing .tm-ping { animation: none; }
   .tm-landing .tm-reveal { opacity: 1; transform: none; transition: none; }
 }
