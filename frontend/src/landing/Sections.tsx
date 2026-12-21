@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Brain, Building2, CodeXml, Factory, FileText, Leaf, Layers, ScanSearch, Sparkles, Workflow } from 'lucide-react'
+import { ArrowRight, Brain, Building2, Factory, FileText, Leaf, Layers, ScanSearch, Sparkles, Workflow } from 'lucide-react'
 import { CountUp, Heading, Reveal } from './ui'
 import { osmTotal, type LiveData } from './liveData'
 import type { WsTab } from './Workspace'
@@ -63,14 +63,14 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
     icon: ReactNode; tag: string; title: string; art: ReactNode; tab: WsTab; bullets: string[]; metrics: [string, string][]
   }[] = [
     { icon: <Leaf size={18} />, tag: 'Agriculture', title: 'Agriculture Intelligence', art: <AgriArt />, tab: 'overview',
-      bullets: ['Sentinel-2 imagery and NDVI analysis', 'NASA POWER weather intelligence', 'Crop risk scoring from vegetation and weather'],
-      metrics: [['Mean NDVI', mean != null ? mean.toFixed(3) : '…'], ['Pixels processed', '49.3M']] },
+      bullets: ['Satellite pictures show how green the land is', 'Recent warmth, rain, wind and humidity', 'Crop risk scoring from vegetation and weather'],
+      metrics: [['Vegetation index', mean != null ? mean.toFixed(3) : '…'], ['Satellite pixels', '49.3M']] },
     { icon: <Building2 size={18} />, tag: 'Urban', title: 'Urban Infrastructure Intelligence', art: <UrbanArt />, tab: 'map',
-      bullets: ['OpenStreetMap amenity and infrastructure mapping', 'Proximity search with metre-accurate distances', 'Accessibility score for any location'],
-      metrics: [['Mapped features', osm != null ? osm.toLocaleString() : '…'], ['Amenity types', '15']] },
+      bullets: ['Hospitals, schools, banks and more on one map', 'Find what is within a set distance of you', 'Accessibility score for any location'],
+      metrics: [['Places mapped', osm != null ? osm.toLocaleString() : '…'], ['Kinds of places', '15']] },
     { icon: <Factory size={18} />, tag: 'Manufacturing', title: 'Manufacturing Intelligence', art: <MfgArt />, tab: 'manufacturing',
-      bullets: ['ResNet50 feature extraction', 'PCA anomaly detection, no defect labels needed', 'Risk level and recommendation per image'],
-      metrics: [['Training images', '20'], ['PCA components', '10']] },
+      bullets: ['Upload a product photo to check it', 'Looks for visible cracks and damage, and says when it cannot tell', 'Risk level and recommendation per image'],
+      metrics: [['Possible results', '3'], ['Setup needed', 'None']] },
   ]
   return (
     <section id="solutions" className="scroll-mt-20 px-5 py-24 md:px-8">
@@ -113,11 +113,11 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
 }
 
 const STAGES = [
-  { t: 'PDF ingestion', d: 'Reports are parsed to text with PyMuPDF.' },
-  { t: 'Chunking', d: 'Text is split into overlapping passages (230 indexed so far).' },
-  { t: 'Embedding', d: 'Each passage becomes a vector for semantic search.' },
-  { t: 'Retrieval', d: 'The agent fetches the passages closest to your question.' },
-  { t: 'Grounded answer', d: 'Gemini answers using those passages, with the source file named.' },
+  { t: 'Reading', d: 'Reports are turned into text.' },
+  { t: 'Splitting', d: 'Text is cut into short passages (230 so far).' },
+  { t: 'Indexing', d: 'Each passage is indexed so it can be found by meaning.' },
+  { t: 'Finding', d: 'The assistant fetches the passages closest to your question.' },
+  { t: 'Answer', d: 'It answers using those passages, with the source file named.' },
 ]
 
 export function DocIntel({ onOpen }: { onOpen: Open }) {
@@ -134,7 +134,7 @@ export function DocIntel({ onOpen }: { onOpen: Open }) {
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">Document intelligence</p>
           <h2 className="tm-display mt-3 text-4xl md:text-6xl">Ask your documents, <span className="tm-gradient-text">get sourced answers</span></h2>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">
-            Retrieval-Augmented Generation connects the agent to indexed reports, so answers come from documents rather than guesses.
+            Reports are read in advance, so answers come from documents rather than guesses.
           </p>
           <p className="mt-3 max-w-xl rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
             Documents are indexed in advance. Uploading your own PDFs is not available yet.
@@ -170,9 +170,9 @@ export function DocIntel({ onOpen }: { onOpen: Open }) {
 }
 
 const STEPS = [
-  { icon: <Layers size={22} />, t: 'Collect real-world data', d: 'OpenStreetMap, NASA POWER, Sentinel-2 and PDF reports are ingested with retries and metadata tracking.' },
-  { icon: <ScanSearch size={22} />, t: 'Process geospatial and visual information', d: 'UTM-projected distances, NDVI from the red and near-infrared bands, and ResNet50 image features.' },
-  { icon: <Brain size={22} />, t: 'Apply AI intelligence', d: 'A LangGraph agent chooses among seven tools, and RAG grounds answers in documents.' },
+  { icon: <Layers size={22} />, t: 'Collect real-world data', d: 'Maps, satellite pictures, weather records and reports are gathered, with a record of where each came from.' },
+  { icon: <ScanSearch size={22} />, t: 'Process geospatial and visual information', d: 'Distances are measured to the metre, satellite pictures become a greenness score, and product photos are checked for damage.' },
+  { icon: <Brain size={22} />, t: 'Apply AI intelligence', d: 'An assistant decides what it needs to look up and grounds its answers in the documents.' },
   { icon: <Workflow size={22} />, t: 'Generate actionable insights', d: 'Risk levels, accessibility scores, inspection results and sourced answers.' },
 ]
 
@@ -208,20 +208,17 @@ export function HowItWorks() {
   )
 }
 
-const STACK = ['Python', 'TypeScript', 'React', 'Vite', 'Tailwind CSS', 'FastAPI', 'LangGraph', 'PyTorch', 'FAISS', 'GeoPandas',
-  'Rasterio', 'MapLibre GL', 'Gemini', 'OpenStreetMap', 'NASA POWER', 'Sentinel-2']
-
-export function StackAbout() {
+export function About() {
   return (
     <section id="about" className="scroll-mt-20 bg-white px-5 py-24 md:px-8">
       <div className="mx-auto max-w-6xl">
         <Heading eyebrow="About" title={<>Built on <span className="tm-gradient-text">real data</span></>}
-          sub="TerraMind is a portfolio project that integrates data engineering, geospatial analysis, computer vision and agentic AI in one platform." />
+          sub="TerraMind is a portfolio project that brings maps, satellite pictures, weather, product photos and documents together in one place." />
         <div className="mb-12 grid grid-cols-2 gap-4 md:grid-cols-4">
           {[
-            { v: 6253, d: 0, s: '', l: 'OSM features mapped' },
+            { v: 6253, d: 0, s: '', l: 'places mapped' },
             { v: 49.3, d: 1, s: 'M', l: 'satellite pixels processed' },
-            { v: 54, d: 0, s: '', l: 'automated tests' },
+            { v: 30, d: 0, s: '', l: 'days of weather' },
             { v: 230, d: 0, s: '', l: 'indexed document passages' },
           ].map((x, i) => (
             <Reveal key={x.l} delay={i * 80}>
@@ -230,11 +227,6 @@ export function StackAbout() {
                 <div className="mt-1 text-sm text-slate-500">{x.l}</div>
               </div>
             </Reveal>
-          ))}
-        </div>
-        <div className="flex flex-wrap justify-center gap-2.5">
-          {STACK.map(t => (
-            <span key={t} className="rounded-full border border-slate-200 bg-[#f5f8f7] px-4 py-2 text-sm font-medium text-slate-700 transition hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-50">{t}</span>
           ))}
         </div>
       </div>
@@ -250,9 +242,6 @@ export function Cta({ onOpen }: { onOpen: Open }) {
         <h2 className="tm-display text-4xl text-white md:text-6xl">Turn Geographic Data <span className="tm-gradient-text">Into Intelligence.</span></h2>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <button onClick={() => onOpen('overview')} className="tm-btn-primary flex items-center gap-2 px-7 py-3.5 text-sm">Explore TerraMind <ArrowRight size={16} /></button>
-          <a href="https://github.com/madhumardoor/terramind" target="_blank" rel="noreferrer" className="tm-btn-ghost flex items-center gap-2 px-7 py-3.5 text-sm">
-            <CodeXml size={16} />View GitHub Repository
-          </a>
         </div>
       </Reveal>
     </section>
@@ -260,7 +249,7 @@ export function Cta({ onOpen }: { onOpen: Open }) {
 }
 
 export function Footer({ onNavigate }: { onNavigate: (id: string) => void }) {
-  const links = [['platform', 'Live workspace'], ['solutions', 'Solutions'], ['technology', 'Technology'], ['how-it-works', 'How it works'], ['about', 'About']]
+  const links = [['platform', 'Live workspace'], ['solutions', 'Solutions'], ['how-it-works', 'How it works'], ['about', 'About']]
   return (
     <footer className="bg-[#080e1a] px-5 py-12 text-slate-400 md:px-8">
       <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-3">
@@ -273,7 +262,7 @@ export function Footer({ onNavigate }: { onNavigate: (id: string) => void }) {
         </div>
         <p className="text-xs leading-relaxed">
           Map data © OpenStreetMap contributors (ODbL). Weather: NASA POWER. Contains modified Copernicus Sentinel data.
-          Built by Madhu. Source on GitHub.
+          Built by Madhu.
         </p>
       </div>
     </footer>

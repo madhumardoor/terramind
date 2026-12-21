@@ -4,7 +4,6 @@ import { ArrowRight, Globe2, Menu, X } from 'lucide-react'
 export const NAV_ITEMS = [
   { id: 'platform', label: 'Platform' },
   { id: 'solutions', label: 'Solutions' },
-  { id: 'technology', label: 'Technology' },
   { id: 'how-it-works', label: 'How It Works' },
   { id: 'about', label: 'About' },
 ]

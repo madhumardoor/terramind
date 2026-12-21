@@ -69,13 +69,13 @@ export function Hero({ live, onOpen, onNavigate }: {
             <button onClick={() => onOpen('overview')} className="tm-btn-primary flex items-center gap-2 px-6 py-3 text-sm">
               Explore Platform <ArrowRight size={16} />
             </button>
-            <button onClick={() => onNavigate('technology')} className="tm-btn-ghost px-6 py-3 text-sm">View Technology</button>
+            <button onClick={() => onNavigate('how-it-works')} className="tm-btn-ghost px-6 py-3 text-sm">How It Works</button>
           </div>
           <div className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-white/10 pt-6">
             {[
               { v: 49.3, d: 1, s: 'M', l: 'satellite pixels' },
               { v: 6253, d: 0, s: '', l: 'mapped features' },
-              { v: 7, d: 0, s: '', l: 'agent tools' },
+              { v: 30, d: 0, s: '', l: 'days of weather' },
             ].map(x => (
               <div key={x.l}>
                 <div className="text-2xl font-semibold text-white"><CountUp value={x.v} decimals={x.d} suffix={x.s} /></div>
@@ -88,7 +88,7 @@ export function Hero({ live, onOpen, onNavigate }: {
         <div className="relative mx-auto aspect-square w-full max-w-[560px]">
           <Globe />
           <Float className="left-0 top-[12%]" depth={-18} onClick={() => onOpen('overview')}>
-            <Label icon={<Leaf size={12} />} text="Vegetation (NDVI)" />
+            <Label icon={<Leaf size={12} />} text="Vegetation health" />
             <div className="mt-1 text-xl font-semibold">{mean != null ? mean.toFixed(3) : '…'}</div>
           </Float>
           <Float className="right-0 top-[22%]" depth={22} onClick={() => onOpen('overview')}>
@@ -96,11 +96,11 @@ export function Hero({ live, onOpen, onNavigate }: {
             <div className="mt-1 text-xl font-semibold">{temp != null ? `${temp.toFixed(1)}°C` : '…'}</div>
           </Float>
           <Float className="bottom-[16%] left-[2%]" depth={26} onClick={() => onOpen('map')}>
-            <Label icon={<MapPin size={12} />} text="OSM features" />
+            <Label icon={<MapPin size={12} />} text="Places mapped" />
             <div className="mt-1 text-xl font-semibold">{osm != null ? osm.toLocaleString() : '…'}</div>
           </Float>
           <Float className="bottom-[8%] right-[4%]" depth={-14} onClick={() => onOpen('agent')}>
-            <Label icon={<Bot size={12} />} text="AI agent" />
+            <Label icon={<Bot size={12} />} text="Assistant" />
             <div className="mt-1 text-sm font-medium">Ask a question</div>
           </Float>
         </div>

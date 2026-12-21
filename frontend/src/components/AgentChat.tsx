@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
-import { Bot, ChevronDown, MapPin, Send, Sparkles, User } from 'lucide-react'
+import { Bot, MapPin, Send, Sparkles, User } from 'lucide-react'
 import { queryAgent, type AgentResponse, type ChatTurn } from '../api'
 
 interface Msg {
@@ -92,7 +92,6 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
   const [chatId, setChatId] = useState(() => readStored(ID_KEY) ?? newChatId())
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [open, setOpen] = useState<number | null>(null)
   const end = useRef<HTMLDivElement>(null)
   const handled = useRef<number | null>(null)
   const loadingRef = useRef(false)
@@ -106,7 +105,6 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
     if (loadingRef.current) return
     setChatId(newChatId())
     setMsgs([])
-    setOpen(null)
   }
 
   const send = async (q: string) => {
@@ -149,10 +147,9 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
           <Sparkles size={13} className="text-white" />
         </span>
         <span className="text-sm font-medium">TerraMind Agent</span>
-        <span className="text-xs text-slate-400 ml-auto">LangGraph + Gemini</span>
         {msgs.length > 0 && (
           <button onClick={startNewChat} disabled={loading}
-            className="text-xs border border-edge rounded-full px-2.5 py-1 text-slate-300 hover:border-indigo-400/50 disabled:opacity-40">
+            className="ml-auto text-xs border border-edge rounded-full px-2.5 py-1 text-slate-300 hover:border-indigo-400/50 disabled:opacity-40">
             New chat
           </button>
         )}
@@ -196,30 +193,13 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
                   ? <Typed text={m.text} animate={!!m.fresh} onTick={scroll} />
                   : m.text}
 
-                {m.result && (
-                  <div className="mt-2 pt-2 border-t border-edge flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                    <span>{m.result.total_steps} steps</span>
-                    {[...new Set(m.result.tool_calls.map(t => t.tool))].map(t => (
-                      <span key={t} className="bg-slate-800 rounded px-1.5 py-0.5">{t}</span>
-                    ))}
-                    {jump && (
-                      <button onClick={() => onShowOnMap(jump)}
-                        className="ml-auto flex items-center gap-1 text-indigo-300 hover:text-indigo-200">
-                        <MapPin size={12} /> Show on map
-                      </button>
-                    )}
-                    {m.result.steps.length > 0 && (
-                      <button onClick={() => setOpen(open === i ? null : i)}
-                        className="flex items-center gap-1 hover:text-slate-200">
-                        Reasoning <ChevronDown size={12} className={open === i ? 'rotate-180' : ''} />
-                      </button>
-                    )}
+                {jump && (
+                  <div className="mt-2 flex border-t border-edge pt-2 text-xs">
+                    <button onClick={() => onShowOnMap(jump)}
+                      className="flex items-center gap-1 text-indigo-300 hover:text-indigo-200">
+                      <MapPin size={12} /> Show on map
+                    </button>
                   </div>
-                )}
-                {m.result && open === i && (
-                  <ol className="mt-2 text-xs text-slate-400 space-y-1 list-decimal pl-4">
-                    {m.result.steps.map((s, k) => <li key={k}>{s}</li>)}
-                  </ol>
                 )}
               </div>
               {m.role === 'user' && (
@@ -237,7 +217,7 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
               <i className="think-dot w-1.5 h-1.5 rounded-full bg-fuchsia-300" />
               <i className="think-dot w-1.5 h-1.5 rounded-full bg-emerald-300" />
             </span>
-            Reasoning and calling tools…
+            Looking that up…
           </div>
         )}
         <div ref={end} />

@@ -3,8 +3,7 @@ import './landing.css'
 import { Nav } from './Nav'
 import { Hero } from './Hero'
 import { Workspace, type WsTab } from './Workspace'
-import { Architecture } from './Architecture'
-import { Cta, DocIntel, Footer, HowItWorks, Modules, StackAbout } from './Sections'
+import { About, Cta, DocIntel, Footer, HowItWorks, Modules } from './Sections'
 import { Heading } from './ui'
 import { useLiveData } from './liveData'
 import type { AskRequest } from '../components/AgentChat'
@@ -51,9 +50,8 @@ export default function Landing() {
 
       <Modules live={live} onOpen={open} />
       <DocIntel onOpen={open} />
-      <Architecture />
       <HowItWorks />
-      <StackAbout />
+      <About />
       <Cta onOpen={open} />
       <Footer onNavigate={navigate} />
     </div>

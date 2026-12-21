@@ -17,7 +17,7 @@ export type WsTab = 'overview' | 'map' | 'agent' | 'manufacturing' | 'data'
 const TABS: { id: WsTab; label: string; icon: typeof Leaf }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'map', label: 'Map', icon: MapIcon },
-  { id: 'agent', label: 'AI Agent', icon: Bot },
+  { id: 'agent', label: 'Assistant', icon: Bot },
   { id: 'manufacturing', label: 'Manufacturing', icon: Factory },
   { id: 'data', label: 'Data', icon: Database },
 ]
@@ -92,7 +92,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
         <span className="ml-2 hidden text-xs text-slate-400 sm:block">TerraMind · live workspace</span>
         <span className="ml-auto flex items-center gap-2 text-xs text-slate-400">
           <span className={`h-2 w-2 rounded-full ${ndvi ? 'animate-pulse bg-emerald-400' : 'bg-amber-400'}`} />
-          {ndvi ? 'Connected to live data' : waking ? 'Waking the server (free tier, up to a minute)…' : 'Backend not reachable'}
+          {ndvi ? 'Connected to live data' : waking ? 'Waking the server, up to a minute…' : 'Backend not reachable'}
         </span>
       </div>
 
@@ -112,7 +112,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
         {tab === 'overview' && (
           <div key="overview" className="fade-up space-y-5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 flex items-center gap-1.5 text-xs text-slate-400"><Sparkles size={13} className="text-emerald-300" />Ask the agent</span>
+              <span className="mr-1 flex items-center gap-1.5 text-xs text-slate-400"><Sparkles size={13} className="text-emerald-300" />Ask the assistant</span>
               {PROMPTS.map(q => (
                 <button key={q} onClick={() => onAsk(q)}
                   className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-200 transition hover:border-emerald-400/60 hover:bg-emerald-500/10">
@@ -123,14 +123,14 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
 
             <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
               <StatCard icon={<Leaf size={18} />} title="Vegetation Health" colour={mean != null ? ndviColour(mean) : '#3b82f6'} loading={ndviQ.pending && !ndvi}
-                text={mean != null ? ndviLabel(mean) : '—'} sub={mean != null ? `NDVI ${mean.toFixed(3)} · details` : undefined}
+                text={mean != null ? ndviLabel(mean) : '—'} sub={mean != null ? `Index ${mean.toFixed(3)} · details` : undefined}
                 onClick={() => setDetail('veg')} />
               <StatCard icon={<Cloud size={18} />} title="Temperature" colour="#38bdf8" delay={60} loading={weatherQ.pending && !weather}
                 value={weather?.mean_temperature_c ?? null} format={n => `${n.toFixed(1)}°C`}
                 sub={weather ? `Rain ${weather.precipitation_mm_day?.toFixed(1)} mm/day · details` : undefined}
                 onClick={() => setDetail('weather')} />
-              <StatCard icon={<MapPin size={18} />} title="OSM Features" colour="#a78bfa" delay={120} loading={amenityQ.pending && !amenity}
-                value={total} sub={amenity ? `${Object.keys(amenity).length} amenity types · open map` : undefined}
+              <StatCard icon={<MapPin size={18} />} title="Places Mapped" colour="#a78bfa" delay={120} loading={amenityQ.pending && !amenity}
+                value={total} sub={amenity ? `${Object.keys(amenity).length} kinds of places · open map` : undefined}
                 onClick={() => setTab('map')} />
               <StatCard icon={<Database size={18} />} title="Datasets" colour="#fb923c" delay={180} loading={catalogueQ.pending && !catalogueQ.data}
                 value={catalogue.length} sub="in catalogue · view" onClick={() => setTab('data')} />
@@ -138,12 +138,12 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
 
             <div className="grid gap-5 lg:grid-cols-2">
               {ndvi ? (
-                <Card title="NDVI Land Cover" icon={<Leaf size={16} className="text-green-400" />} right="Sentinel-2">
+                <Card title="Land Cover" icon={<Leaf size={16} className="text-green-400" />} right="Satellite">
                   <Suspense fallback={<Skeleton className="h-44" />}><NdviDonut ndvi={ndvi} /></Suspense>
                 </Card>
               ) : <Skeleton className="h-56" />}
               {weather ? (
-                <Card title="Weather" icon={<Cloud size={16} className="text-sky-400" />} right="NASA POWER · click for details">
+                <Card title="Weather" icon={<Cloud size={16} className="text-sky-400" />} right="Last 30 days · click for details">
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     {[
                       ['Max', `${weather.max_temperature_c?.toFixed(1)}°C`],
@@ -179,7 +179,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
 
         {visited.has('agent') && (
           <div className={`mx-auto h-[640px] max-w-4xl ${tab === 'agent' ? 'fade-up' : 'hidden'}`}>
-            <Suspense fallback={<Fallback label="Loading agent…" />}>
+            <Suspense fallback={<Fallback label="Loading assistant…" />}>
               <AgentChat onShowOnMap={showOnMap} ask={ask} />
             </Suspense>
           </div>
@@ -187,7 +187,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
 
         {tab === 'manufacturing' && (
           <div key="mfg" className="fade-up">
-            <p className="mb-4 text-xs text-slate-400">Image inspection runs on the full backend (PyTorch). On the free hosted tier it may be unavailable.</p>
+            <p className="mb-4 text-xs text-slate-400">Upload a product photo to check it for visible cracks and damage. It can be wrong or unsure, so have a person confirm anything important.</p>
             <ManufacturingPanel />
           </div>
         )}
