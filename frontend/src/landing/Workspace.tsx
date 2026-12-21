@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
-import { Bot, Cloud, Database, Factory, LayoutDashboard, Leaf, Loader2, Map as MapIcon, MapPin, Search, Sparkles } from 'lucide-react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Bot, Cloud, Database, Factory, LayoutDashboard, Leaf, Loader2, Map as MapIcon, MapPin, Search, Sparkles, X } from 'lucide-react'
 import { StatCard } from '../components/StatCard'
 import { SlideOver } from '../components/SlideOver'
 import { ManufacturingPanel } from '../components/ManufacturingPanel'
@@ -17,7 +17,6 @@ export type WsTab = 'overview' | 'map' | 'agent' | 'manufacturing' | 'data'
 const TABS: { id: WsTab; label: string; icon: typeof Leaf }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'map', label: 'Map', icon: MapIcon },
-  { id: 'agent', label: 'Assistant', icon: Bot },
   { id: 'manufacturing', label: 'Manufacturing', icon: Factory },
   { id: 'data', label: 'Data', icon: Database },
 ]
@@ -69,6 +68,17 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
   const [visited, setVisited] = useState<Set<WsTab>>(new Set(['overview']))
   useEffect(() => { setVisited(v => (v.has(tab) ? v : new Set(v).add(tab))) }, [tab])
 
+  // The assistant is a side panel docked on the right (a drawer on phones), not a tab.
+  // Anything that asks for the 'agent' tab opens the panel and leaves the current page alone.
+  const [assistantOpen, setAssistantOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1024)
+  const [assistantSeen, setAssistantSeen] = useState(assistantOpen)
+  const lastTab = useRef<WsTab>('overview')
+  useEffect(() => {
+    if (tab === 'agent') { setAssistantOpen(true); setTab(lastTab.current) }
+    else lastTab.current = tab
+  }, [tab, setTab])
+  useEffect(() => { if (assistantOpen) setAssistantSeen(true) }, [assistantOpen])
+
   const [mapState, setMapState] = useState<MapState>({ amenityTypes: ['hospital'], center: DEFAULT_CENTER, radiusM: 5000 })
   const [detail, setDetail] = useState<null | 'veg' | 'weather'>(null)
   const [filter, setFilter] = useState('')
@@ -106,7 +116,17 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
             <Icon size={16} />{label}
           </button>
         ))}
+        <button onClick={() => setAssistantOpen(o => !o)} aria-pressed={assistantOpen}
+          className={`ml-auto flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm transition ${
+            assistantOpen
+              ? 'bg-gradient-to-r from-emerald-500/25 to-teal-500/15 text-white shadow-[inset_0_0_0_1px_rgba(52,211,153,0.4)]'
+              : 'text-slate-300 hover:bg-white/5 hover:text-white'}`}>
+          <Bot size={16} />Assistant
+        </button>
       </div>
+
+      <div className="flex">
+      <div className="min-w-0 flex-1">
 
       <div className="p-4 md:p-6">
         {tab === 'overview' && (
@@ -121,7 +141,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 2xl:grid-cols-4">
               <StatCard icon={<Leaf size={18} />} title="Vegetation Health" colour={mean != null ? ndviColour(mean) : '#3b82f6'} loading={ndviQ.pending && !ndvi}
                 text={mean != null ? ndviLabel(mean) : '—'} sub={mean != null ? `Index ${mean.toFixed(3)} · details` : undefined}
                 onClick={() => setDetail('veg')} />
@@ -177,14 +197,6 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
           </div>
         )}
 
-        {visited.has('agent') && (
-          <div className={`mx-auto h-[640px] max-w-4xl ${tab === 'agent' ? 'fade-up' : 'hidden'}`}>
-            <Suspense fallback={<Fallback label="Loading assistant…" />}>
-              <AgentChat onShowOnMap={showOnMap} ask={ask} />
-            </Suspense>
-          </div>
-        )}
-
         {tab === 'manufacturing' && (
           <div key="mfg" className="fade-up">
             <p className="mb-4 text-xs text-slate-400">Upload a product photo to check it for visible cracks and damage. It can be wrong or unsure, so have a person confirm anything important.</p>
@@ -220,6 +232,32 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
           </div>
         )}
       </div>
+      </div>
+
+      {assistantSeen && (
+        <aside className={`${assistantOpen
+          ? 'fixed inset-x-0 bottom-0 top-16 z-[60] flex flex-col bg-[#0b1220] lg:static lg:inset-auto lg:z-auto lg:w-[380px] xl:w-[420px]'
+          : 'hidden'} shrink-0 border-white/10 lg:border-l`}>
+          <div className="flex items-center gap-2 border-b border-white/10 bg-[#0e1a2e] px-4 py-3 text-sm font-medium text-white">
+            <Bot size={16} className="text-emerald-300" />Assistant
+            <button onClick={() => setAssistantOpen(false)} aria-label="Close assistant"
+              className="ml-auto rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"><X size={16} /></button>
+          </div>
+          <div className="min-h-0 flex-1 p-3 lg:min-h-[640px]">
+            <Suspense fallback={<Fallback label="Loading assistant…" />}>
+              <AgentChat onShowOnMap={showOnMap} ask={ask} />
+            </Suspense>
+          </div>
+        </aside>
+      )}
+      </div>
+
+      {!assistantOpen && (
+        <button onClick={() => setAssistantOpen(true)}
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 px-5 py-3 text-sm font-medium text-[#04201a] shadow-xl shadow-emerald-500/30 lg:hidden">
+          <Bot size={16} />Assistant
+        </button>
+      )}
 
       <SlideOver open={detail !== null} onClose={() => setDetail(null)} title={detail === 'veg' ? 'Vegetation health' : 'Weather summary'}>
         {detail === 'veg' && ndvi && (
