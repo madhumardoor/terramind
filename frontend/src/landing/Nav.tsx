@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, Globe2, Menu, X } from 'lucide-react'
+import { Globe2, Menu, X } from 'lucide-react'
 
 export const NAV_ITEMS = [
   { id: 'platform', label: 'Platform' },
@@ -8,10 +8,9 @@ export const NAV_ITEMS = [
   { id: 'about', label: 'About' },
 ]
 
-export function Nav({ solid, onNavigate, onLaunch }: {
+export function Nav({ solid, onNavigate }: {
   solid: boolean
   onNavigate: (id: string) => void
-  onLaunch: () => void
 }) {
   const [open, setOpen] = useState(false)
   const go = (id: string) => { setOpen(false); onNavigate(id) }
@@ -45,13 +44,6 @@ export function Nav({ solid, onNavigate, onLaunch }: {
         </nav>
 
         <button
-          onClick={onLaunch}
-          className="tm-btn-primary ml-auto hidden items-center gap-2 px-5 py-2.5 text-sm md:flex"
-        >
-          Launch Application <ArrowRight size={16} />
-        </button>
-
-        <button
           onClick={() => setOpen(o => !o)}
           className="ml-auto rounded-lg p-2 text-white md:hidden"
           aria-label="Toggle menu"
@@ -71,9 +63,6 @@ export function Nav({ solid, onNavigate, onLaunch }: {
               {i.label}
             </button>
           ))}
-          <button onClick={onLaunch} className="tm-btn-primary mt-3 flex w-full items-center justify-center gap-2 py-3 text-sm">
-            Launch Application <ArrowRight size={16} />
-          </button>
         </div>
       )}
     </header>

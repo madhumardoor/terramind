@@ -37,7 +37,7 @@ export default function Landing() {
 
   return (
     <div ref={root} className="tm-landing">
-      <Nav solid={solid} onNavigate={navigate} onLaunch={() => open('overview')} />
+      <Nav solid={solid} onNavigate={navigate} />
       <Hero live={live} onOpen={open} onNavigate={navigate} />
 
       <section id="platform" className="scroll-mt-16 bg-gradient-to-b from-[#14243a] to-[#0b1220] px-3 pb-24 pt-8 md:px-8">
