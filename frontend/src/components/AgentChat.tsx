@@ -182,6 +182,7 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
       )}
 
       <div ref={box} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
+        <style>{'.kx-answer, .kx-answer * { color: #ececec !important; }'}</style>
         {msgs.length === 0 && (
           <div className="flex min-h-full flex-col items-center justify-center gap-4 text-center">
             <Logo size={48} />
@@ -206,7 +207,7 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
           ) : (
             <div key={i} className="flex gap-3">
               <span className="mt-0.5 shrink-0"><Logo size={24} /></span>
-              <div className={`min-w-0 flex-1 break-words leading-7 ${m.error ? 'text-[#fca5a5]' : ''}`}>
+              <div className={`min-w-0 flex-1 break-words leading-7 ${m.error ? 'text-[#fca5a5]' : 'kx-answer'}`}>
                 <Typed text={m.text} animate={!!m.fresh} onTick={scroll} />
                 {jump && (
                   <button onClick={() => onShowOnMap(jump)}

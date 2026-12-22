@@ -49,3 +49,5 @@ desktop.ini
 *.zip
 *.tar.gz
 *.rar
+backend/data/processed/docchat_cache/
+**/docchat_cache/

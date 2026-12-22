@@ -15,6 +15,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
+from app.api.docchat import router as docchat_router
 from app.core.logging_config import setup_logging, get_logger
 from app.core.seed import seed_data_if_missing
 from app.api.health import router as health_router
@@ -109,6 +110,7 @@ app.include_router(agriculture_router)
 app.include_router(agent_router)
 app.include_router(urban_router)
 app.include_router(manufacturing_router)
+app.include_router(docchat_router)
 
 
 @app.get("/", tags=["Root"])

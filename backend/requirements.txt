@@ -39,3 +39,4 @@ pytest-asyncio
 anyio
 
 redis>=5
+pypdf

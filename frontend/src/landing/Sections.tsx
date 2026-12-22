@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Brain, Building2, Factory, FileText, Leaf, Layers, ScanSearch, Sparkles, Workflow } from 'lucide-react'
+import { ArrowRight, Brain, Building2, Factory, Leaf, Layers, ScanSearch, Workflow } from 'lucide-react'
 import { CountUp, Heading, Reveal } from './ui'
 import { osmTotal, type LiveData } from './liveData'
 import type { WsTab } from './Workspace'
@@ -82,62 +82,7 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
 
 
 
-const STAGES = [
-  { t: 'Reading', d: 'Reports are turned into text.' },
-  { t: 'Splitting', d: 'Text is cut into short passages (230 so far).' },
-  { t: 'Indexing', d: 'Each passage is indexed so it can be found by meaning.' },
-  { t: 'Finding', d: 'The assistant fetches the passages closest to your question.' },
-  { t: 'Answer', d: 'It answers using those passages, with the source file named.' },
-]
-
-export function DocIntel({ onOpen }: { onOpen: Open }) {
-  const [s, setS] = useState(0)
-  const asks = [
-    'What does NDVI tell us about vegetation health?',
-    'How is NDVI used to monitor crops?',
-    'What do the indexed reports say about climate risks to agriculture?',
-  ]
-  return (
-    <section id="documents" className="scroll-mt-20 bg-white px-5 py-24 md:px-8">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2">
-        <Reveal>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">Document intelligence</p>
-          <h2 className="tm-display mt-3 text-4xl md:text-6xl">Ask your documents, <span className="tm-gradient-text">get sourced answers</span></h2>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">
-            Reports are read in advance, so answers come from documents rather than guesses.
-          </p>
-          <p className="mt-3 max-w-xl rounded-xl border border-neutral-500/40 p-3 text-sm text-neutral-500">
-            Documents are indexed in advance. Uploading your own PDFs is not available yet.
-          </p>
-          <div className="mt-6 flex max-w-xl flex-col gap-2">
-            {asks.map(q => (
-              <button key={q} onClick={() => onOpen('agent', q)}
-                className="flex items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2 text-left text-sm transition hover:border-emerald-400 hover:bg-emerald-50">
-                <Sparkles size={13} className="text-emerald-500" />{q}
-              </button>
-            ))}
-          </div>
-        </Reveal>
-        <Reveal delay={150}>
-          <div className="rounded-3xl bg-gradient-to-br from-[#0b1220] to-[#14243a] p-6 text-white shadow-2xl">
-            <div className="mb-4 flex items-center gap-2 text-sm text-emerald-200"><FileText size={16} />Pipeline (click a stage)</div>
-            <div className="space-y-2">
-              {STAGES.map((st, i) => (
-                <button key={st.t} onClick={() => setS(i)}
-                  className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition ${
-                    s === i ? 'border-emerald-400/60 bg-emerald-400/10' : 'border-white/10 bg-white/5 hover:bg-white/10'}`}>
-                  <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${s === i ? 'bg-emerald-400 text-[#04201a]' : 'bg-white/10'}`}>{i + 1}</span>
-                  <span><span className="block text-sm font-medium">{st.t}</span>
-                    {s === i && <span className="mt-1 block text-sm text-slate-300">{st.d}</span>}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  )
-}
+export { DocIntel } from './DocUpload'
 
 const STEPS = [
   { icon: <Layers size={22} />, t: 'Collect real-world data', d: 'Maps, satellite pictures, weather records and reports are gathered, with a record of where each came from.' },
