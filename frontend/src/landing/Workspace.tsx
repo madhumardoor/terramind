@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { Bot, Cloud, Database, Factory, LayoutDashboard, Leaf, Loader2, Map as MapIcon, MapPin, Moon, Search, Sparkles, Sun, X } from 'lucide-react'
+import { Cloud, Database, Factory, LayoutDashboard, Leaf, Loader2, Map as MapIcon, MapPin, Moon, Search, Sun, X } from 'lucide-react'
 import { StatCard } from '../components/StatCard'
 import { SlideOver } from '../components/SlideOver'
 import { ManufacturingPanel } from '../components/ManufacturingPanel'
@@ -129,7 +129,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
             assistantOpen
               ? 'bg-gradient-to-r from-emerald-500/25 to-teal-500/15 text-white shadow-[inset_0_0_0_1px_rgba(52,211,153,0.4)]'
               : 'text-slate-300 hover:bg-white/5 hover:text-white'}`}>
-          <Bot size={16} />Assistant
+          Assistant
         </button>
       </div>
 
@@ -139,15 +139,15 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
       <div className="p-4 md:p-6">
         {tab === 'overview' && (
           <div key="overview" className="fade-up space-y-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 flex items-center gap-1.5 text-xs text-slate-400"><Sparkles size={13} className="text-emerald-300" />Ask the assistant</span>
-              {PROMPTS.map(q => (
-                <button key={q} onClick={() => onAsk(q)}
-                  className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-200 transition hover:border-emerald-400/60 hover:bg-emerald-500/10">
-                  {q}
-                </button>
+            <p className="text-sm text-slate-400">
+              Try asking:{' '}
+              {PROMPTS.map((q, i) => (
+                <span key={q}>
+                  <button onClick={() => onAsk(q)} className="text-slate-200 underline decoration-slate-600 underline-offset-4 hover:decoration-slate-200">{q}</button>
+                  {i < PROMPTS.length - 1 && <span className="mx-2 text-slate-600">·</span>}
+                </span>
               ))}
-            </div>
+            </p>
 
             <div className="grid grid-cols-2 gap-4 2xl:grid-cols-4">
               <StatCard icon={<Leaf size={18} />} title="Vegetation Health" colour={mean != null ? ndviColour(mean) : '#3b82f6'} loading={ndviQ.pending && !ndvi}
@@ -244,17 +244,17 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
 
       {assistantSeen && (
         <aside data-theme="light" className={`tm-assistant ${assistantOpen
-          ? 'fixed inset-x-0 bottom-0 top-16 z-[60] flex flex-col bg-[#0b1220] lg:static lg:inset-auto lg:z-auto lg:sticky lg:top-24 lg:h-[clamp(420px,calc(100vh-19rem),680px)] lg:self-start lg:w-[380px] xl:w-[420px]'
+          ? 'fixed inset-x-0 bottom-0 top-16 z-[60] flex flex-col bg-[#0b1220] lg:static lg:inset-auto lg:z-auto lg:sticky lg:top-24 lg:h-[clamp(380px,calc(100vh-21rem),560px)] lg:self-start lg:w-[320px] xl:w-[340px]'
           : 'hidden'} shrink-0 border-white/10 lg:border-l`}>
-          <div className="flex items-center gap-2 border-b border-white/10 bg-[#0e1a2e] px-4 py-3 text-sm font-medium text-white">
-            <Bot size={16} className="text-emerald-300" />Assistant
+          <div className="flex items-center border-b border-neutral-200 bg-neutral-100 px-4 py-2.5 text-sm font-medium text-neutral-900">
+            Assistant
             <button onClick={() => setAssistantOpen(false)} aria-label="Close assistant"
-              className="ml-auto rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"><X size={16} /></button>
+              className="ml-auto rounded p-1 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"><X size={15} /></button>
           </div>
           <div className="relative min-h-0 flex-1">
-            <div className="absolute inset-0 p-3 [&>div]:min-h-0">
+            <div className="absolute inset-0 [&>div]:min-h-0">
               <Suspense fallback={<Fallback label="Loading assistant…" />}>
-                <AgentChat onShowOnMap={showOnMap} ask={ask} />
+                <AgentChat onShowOnMap={showOnMap} ask={ask} variant="panel" />
               </Suspense>
             </div>
           </div>
@@ -265,7 +265,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
       {!assistantOpen && (
         <button onClick={() => setAssistantOpen(true)}
           className="tm-fab fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full px-5 py-3 text-sm font-medium shadow-xl lg:hidden">
-          <Bot size={16} />Assistant
+          Assistant
         </button>
       )}
 

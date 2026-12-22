@@ -87,7 +87,11 @@ function Typed({ text, animate, onTick }: { text: string; animate: boolean; onTi
   )
 }
 
-export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => void; ask: AskRequest | null }) {
+export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
+  onShowOnMap: (j: MapJump) => void
+  ask: AskRequest | null
+  variant?: 'card' | 'panel'
+}) {
   const [msgs, setMsgs] = useState<Msg[]>(loadMessages)
   const [chatId, setChatId] = useState(() => readStored(ID_KEY) ?? newChatId())
   const [input, setInput] = useState('')
@@ -140,6 +144,69 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
     handled.current = ask.id
     void send(ask.q)
   }, [ask]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Plain side-panel version used on the landing page: no icons, gradients or glow.
+  if (variant === 'panel') {
+    return (
+      <div className="flex h-full min-h-0 flex-col bg-white text-sm text-neutral-900">
+        <div ref={box} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+          {msgs.length === 0 && (
+            <div>
+              <p className="text-neutral-700">Ask about Bengaluru's vegetation, weather, places or farming risk.</p>
+              <ul className="mt-3 space-y-2">
+                {SUGGESTIONS.slice(0, 3).map(s => (
+                  <li key={s}>
+                    <button onClick={() => send(s)}
+                      className="text-left text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900">
+                      {s}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {msgs.map((m, i) => {
+            const jump = mapJumpFrom(m.result)
+            return m.role === 'user' ? (
+              <div key={i} className="flex justify-end">
+                <div className="max-w-[85%] rounded-xl bg-neutral-900 px-3 py-2 text-[#ffffff]">{m.text}</div>
+              </div>
+            ) : (
+              <div key={i} className={`leading-relaxed ${m.error ? 'text-red-700' : 'text-neutral-800'}`}>
+                <Typed text={m.text} animate={!!m.fresh} onTick={scroll} />
+                {jump && (
+                  <button onClick={() => onShowOnMap(jump)} className="mt-1 text-xs text-neutral-900 underline underline-offset-4">
+                    Show on map
+                  </button>
+                )}
+              </div>
+            )
+          })}
+          {loading && <div className="text-neutral-500">Looking that up…</div>}
+        </div>
+        <div className="border-t border-neutral-200 px-3 py-3">
+          {msgs.length > 0 && (
+            <button onClick={startNewChat} disabled={loading} className="mb-2 text-xs text-neutral-500 underline underline-offset-4 hover:text-neutral-900 disabled:opacity-40">
+              New chat
+            </button>
+          )}
+          <div className="flex gap-2">
+            <input
+              className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-neutral-900 placeholder-neutral-400 outline-none focus:border-neutral-900"
+              placeholder="Type your question"
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && send(input)}
+            />
+            <button onClick={() => send(input)} disabled={loading || !input.trim()}
+              className="rounded-lg bg-neutral-900 px-4 py-2 text-[#ffffff] disabled:opacity-40">
+              Send
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="spotlight bg-panel/70 backdrop-blur rounded-2xl border border-edge flex flex-col h-full min-h-[480px]">
