@@ -172,10 +172,10 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
   const suggestions = SUGGESTIONS.slice(0, inPanel ? 3 : 4)
 
   return (
-    <div className={`flex h-full min-h-0 flex-col bg-[#171717] text-sm text-[#ececec] ${
-      inPanel ? '' : 'min-h-[480px] overflow-hidden rounded-2xl border border-[#2e2e2e]'}`}>
+    <div className={`flex h-full min-h-0 flex-col bg-[#0a0a0a] text-sm text-[#ececec] ${
+      inPanel ? '' : 'min-h-[480px] overflow-hidden rounded-2xl border border-[#262626]'}`}>
       {!inPanel && (
-        <div className="flex items-center gap-2 border-b border-[#2e2e2e] px-4 py-3">
+        <div className="flex items-center gap-2 border-b border-[#262626] px-4 py-3">
           <Logo size={20} />
           <span className="font-medium">Kshitva AI</span>
         </div>
@@ -189,7 +189,7 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
             <div className="grid w-full gap-2">
               {suggestions.map(s => (
                 <button key={s} onClick={() => send(s)}
-                  className="rounded-xl border border-[#333333] bg-[#212121] px-3 py-2.5 text-left text-[#d4d4d4] hover:border-[#a3a3a3]">
+                  className="rounded-xl border border-[#333333] bg-[#171717] px-3 py-2.5 text-left text-[#d4d4d4] hover:border-[#21d4a0]">
                   {s}
                 </button>
               ))}
@@ -201,7 +201,7 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
           const jump = mapJumpFrom(m.result)
           return m.role === 'user' ? (
             <div key={i} className="flex justify-end">
-              <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-3xl bg-[#2f2f2f] px-4 py-2.5">{m.text}</div>
+              <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-3xl bg-[#262626] px-4 py-2.5">{m.text}</div>
             </div>
           ) : (
             <div key={i} className="flex gap-3">
@@ -210,7 +210,7 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
                 <Typed text={m.text} animate={!!m.fresh} onTick={scroll} />
                 {jump && (
                   <button onClick={() => onShowOnMap(jump)}
-                    className="mt-2 flex items-center gap-1 rounded-full border border-[#333333] px-3 py-1 text-xs hover:border-[#a3a3a3]">
+                    className="mt-2 flex items-center gap-1 rounded-full border border-[#333333] px-3 py-1 text-xs hover:border-[#21d4a0]">
                     <MapPin size={12} /> Show on map
                   </button>
                 )}
@@ -234,7 +234,7 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
             <SquarePen size={12} /> New chat
           </button>
         )}
-        <div className="flex items-end gap-2 rounded-[28px] border border-[#3a3a3a] bg-[#2a2a2a] p-2 focus-within:border-[#737373]">
+        <div className="flex items-end gap-2 rounded-[28px] border border-[#333333] bg-[#171717] p-2 focus-within:border-[#21d4a0]">
           <textarea
             rows={1}
             aria-label="Message Kshitva AI"
@@ -250,7 +250,7 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
             }}
           />
           <button onClick={() => send(input)} disabled={loading || !input.trim()} aria-label="Send"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#ffffff] text-[#000000] disabled:opacity-30">
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#21d4a0] text-[#000000] disabled:opacity-30">
             <ArrowUp size={18} />
           </button>
         </div>

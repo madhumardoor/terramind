@@ -24,51 +24,19 @@ function Tilt({ children, className }: { children: ReactNode; className?: string
   )
 }
 
-const AgriArt = () => (
-  <svg viewBox="0 0 200 110" className="h-full w-full">
-    {Array.from({ length: 60 }).map((_, k) => {
-      const i = k % 10
-      const j = Math.floor(k / 10)
-      const t = ((i * 7 + j * 13) % 10) / 10
-      return <rect key={k} x={i * 20 + 1} y={j * 18 + 1} width={18} height={16} rx={3}
-        fill={`rgb(${Math.round(40 + 90 * (1 - t))},${Math.round(120 + 90 * t)},${Math.round(70 + 20 * t)})`} />
-    })}
-  </svg>
-)
-const UrbanArt = () => {
-  const pts: [number, number][] = [[30, 30], [80, 18], [130, 40], [170, 22], [60, 70], [115, 80], [160, 76], [20, 92]]
-  const links = [[0, 1], [1, 2], [2, 3], [0, 4], [4, 5], [5, 2], [5, 6], [3, 6], [4, 7]]
-  return (
-    <svg viewBox="0 0 200 110" className="h-full w-full">
-      {links.map(([a, b]) => <line key={`${a}${b}`} x1={pts[a][0]} y1={pts[a][1]} x2={pts[b][0]} y2={pts[b][1]} stroke="#5eead4" strokeOpacity="0.5" />)}
-      {pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 6 : 4} fill={i % 3 === 0 ? '#fbbf24' : '#34d399'} />)}
-    </svg>
-  )
-}
-const MfgArt = () => (
-  <div className="relative h-full w-full overflow-hidden">
-    <svg viewBox="0 0 200 110" className="h-full w-full">
-      <rect x="30" y="14" width="140" height="82" rx="10" fill="#94a3b8" />
-      <circle cx="56" cy="36" r="6" fill="#475569" /><circle cx="144" cy="74" r="6" fill="#475569" />
-      <path d="M92 16 L100 40 L90 56 L108 72 L100 94" stroke="#1e293b" strokeWidth="3" fill="none" />
-    </svg>
-    <div className="tm-scan absolute inset-x-6 top-2 h-0.5 rounded bg-emerald-300 shadow-[0_0_14px_3px_rgba(52,211,153,0.8)]" />
-  </div>
-)
-
 export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
   const mean = live.ndviQ.data?.interpretation.mean_ndvi
   const osm = osmTotal(live.amenityQ.data)
   const cards: {
-    icon: ReactNode; tag: string; title: string; art: ReactNode; tab: WsTab; bullets: string[]; metrics: [string, string][]
+    icon: ReactNode; tag: string; title: string; photo: string; alt: string; tab: WsTab; bullets: string[]; metrics: [string, string][]
   }[] = [
-    { icon: <Leaf size={18} />, tag: 'Agriculture', title: 'Agriculture Intelligence', art: <AgriArt />, tab: 'overview',
+    { icon: <Leaf size={18} />, tag: 'Agriculture', title: 'Agriculture Intelligence', photo: '/agriculture.jpg', alt: 'Farm fields seen from above', tab: 'overview',
       bullets: ['Satellite pictures show how green the land is', 'Recent warmth, rain, wind and humidity', 'Crop risk scoring from vegetation and weather'],
       metrics: [['Vegetation index', mean != null ? mean.toFixed(3) : '…'], ['Satellite pixels', '49.3M']] },
-    { icon: <Building2 size={18} />, tag: 'Urban', title: 'Urban Infrastructure Intelligence', art: <UrbanArt />, tab: 'map',
+    { icon: <Building2 size={18} />, tag: 'Urban', title: 'Urban Infrastructure Intelligence', photo: '/urban.jpg', alt: 'City roads at dusk seen from above', tab: 'map',
       bullets: ['Hospitals, schools, banks and more on one map', 'Find what is within a set distance of you', 'Accessibility score for any location'],
       metrics: [['Places mapped', osm != null ? osm.toLocaleString() : '…'], ['Kinds of places', '15']] },
-    { icon: <Factory size={18} />, tag: 'Manufacturing', title: 'Manufacturing Intelligence', art: <MfgArt />, tab: 'manufacturing',
+    { icon: <Factory size={18} />, tag: 'Manufacturing', title: 'Manufacturing Intelligence', photo: '/manufacturing.jpg', alt: 'Camera inspecting metal parts', tab: 'manufacturing',
       bullets: ['Upload a product photo to check it', 'Looks for visible cracks and damage, and says when it cannot tell', 'Risk level and recommendation per image'],
       metrics: [['Possible results', '3'], ['Setup needed', 'None']] },
   ]
@@ -82,10 +50,10 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
             <Reveal key={c.title} delay={i * 120}>
               <Tilt>
                 <article className="tm-card flex h-full flex-col overflow-hidden">
-                  <div className="relative h-44 bg-gradient-to-br from-[#0b1220] to-[#14243a] p-4">
-                    <span className="absolute left-4 top-4 z-10 flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-emerald-200">{c.icon}{c.tag}</span>
-                    <div className="h-full pt-5">{c.art}</div>
-                    <span className="absolute bottom-2 right-3 text-[10px] text-slate-500">Illustration</span>
+                  <div className="relative h-44 overflow-hidden">
+                    <img src={c.photo} alt={c.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                    <span className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1 text-xs text-[#ffffff]">{c.icon}{c.tag}</span>
+                    <span className="absolute bottom-2 right-3 rounded bg-black/70 px-1.5 text-[10px] text-[#ffffff]">AI-generated image</span>
                   </div>
                   <div className="flex flex-1 flex-col p-6">
                     <h3 className="tm-display text-2xl">{c.title}</h3>
@@ -111,6 +79,8 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
     </section>
   )
 }
+
+
 
 const STAGES = [
   { t: 'Reading', d: 'Reports are turned into text.' },
