@@ -1,11 +1,17 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { Bot, Cloud, Database, Factory, LayoutDashboard, Leaf, Loader2, Map as MapIcon, MapPin, Search, Sparkles, X } from 'lucide-react'
+import { Bot, Cloud, Database, Factory, LayoutDashboard, Leaf, Loader2, Map as MapIcon, MapPin, Moon, Search, Sparkles, Sun, X } from 'lucide-react'
 import { StatCard } from '../components/StatCard'
 import { SlideOver } from '../components/SlideOver'
 import { ManufacturingPanel } from '../components/ManufacturingPanel'
 import type { AskRequest, MapJump } from '../components/AgentChat'
 import { DEFAULT_CENTER, type MapState } from '../mapTypes'
 import { osmTotal, type LiveData } from './liveData'
+import './theme.css'
+
+const THEME_KEY = 'terramind.theme'
+const readTheme = (): 'dark' | 'light' => {
+  try { return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark' } catch { return 'dark' }
+}
 
 const MapPanel = lazy(() => import('../components/MapPanel').then(m => ({ default: m.MapPanel })))
 const AgentChat = lazy(() => import('../components/AgentChat').then(m => ({ default: m.AgentChat })))
@@ -65,6 +71,13 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
   const mean = ndvi?.interpretation.mean_ndvi
   const total = osmTotal(amenity)
 
+  const [theme, setTheme] = useState<'dark' | 'light'>(readTheme)
+  const toggleTheme = () => setTheme(t => {
+    const n = t === 'dark' ? 'light' : 'dark'
+    try { localStorage.setItem(THEME_KEY, n) } catch { /* theme still works until refresh */ }
+    return n
+  })
+
   const [visited, setVisited] = useState<Set<WsTab>>(new Set(['overview']))
   useEffect(() => { setVisited(v => (v.has(tab) ? v : new Set(v).add(tab))) }, [tab])
 
@@ -96,11 +109,15 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
   const waking = !ndvi && ndviQ.pending
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#0b1220] text-slate-200 shadow-2xl shadow-black/50">
+    <div data-theme={theme} className="tm-ws overflow-hidden rounded-3xl border border-white/10 bg-[#0b1220] text-slate-200 shadow-2xl shadow-black/50">
       <div className="flex items-center gap-3 border-b border-white/10 bg-[#0e1a2e] px-4 py-3">
         <span className="flex gap-1.5"><i className="h-3 w-3 rounded-full bg-red-400/80" /><i className="h-3 w-3 rounded-full bg-amber-400/80" /><i className="h-3 w-3 rounded-full bg-emerald-400/80" /></span>
         <span className="ml-2 hidden text-xs text-slate-400 sm:block">TerraMind · live workspace</span>
-        <span className="ml-auto flex items-center gap-2 text-xs text-slate-400">
+        <button onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          className="ml-auto flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300 transition hover:text-white">
+          {theme === 'dark' ? <Sun size={13} /> : <Moon size={13} />}{theme === 'dark' ? 'Light' : 'Dark'}
+        </button>
+        <span className="flex items-center gap-2 text-xs text-slate-400">
           <span className={`h-2 w-2 rounded-full ${ndvi ? 'animate-pulse bg-emerald-400' : 'bg-amber-400'}`} />
           {ndvi ? 'Connected to live data' : waking ? 'Waking the server, up to a minute…' : 'Backend not reachable'}
         </span>
@@ -235,18 +252,20 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
       </div>
 
       {assistantSeen && (
-        <aside className={`${assistantOpen
-          ? 'fixed inset-x-0 bottom-0 top-16 z-[60] flex flex-col bg-[#0b1220] lg:static lg:inset-auto lg:z-auto lg:w-[380px] xl:w-[420px]'
+        <aside data-theme="light" className={`tm-assistant ${assistantOpen
+          ? 'fixed inset-x-0 bottom-0 top-16 z-[60] flex flex-col bg-[#0b1220] lg:static lg:inset-auto lg:z-auto lg:h-[680px] lg:self-start lg:w-[380px] xl:w-[420px]'
           : 'hidden'} shrink-0 border-white/10 lg:border-l`}>
           <div className="flex items-center gap-2 border-b border-white/10 bg-[#0e1a2e] px-4 py-3 text-sm font-medium text-white">
             <Bot size={16} className="text-emerald-300" />Assistant
             <button onClick={() => setAssistantOpen(false)} aria-label="Close assistant"
               className="ml-auto rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"><X size={16} /></button>
           </div>
-          <div className="min-h-0 flex-1 p-3 lg:min-h-[640px]">
-            <Suspense fallback={<Fallback label="Loading assistant…" />}>
-              <AgentChat onShowOnMap={showOnMap} ask={ask} />
-            </Suspense>
+          <div className="relative min-h-0 flex-1">
+            <div className="absolute inset-0 p-3">
+              <Suspense fallback={<Fallback label="Loading assistant…" />}>
+                <AgentChat onShowOnMap={showOnMap} ask={ask} />
+              </Suspense>
+            </div>
           </div>
         </aside>
       )}
@@ -254,7 +273,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
 
       {!assistantOpen && (
         <button onClick={() => setAssistantOpen(true)}
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 px-5 py-3 text-sm font-medium text-[#04201a] shadow-xl shadow-emerald-500/30 lg:hidden">
+          className="tm-fab fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full px-5 py-3 text-sm font-medium shadow-xl lg:hidden">
           <Bot size={16} />Assistant
         </button>
       )}

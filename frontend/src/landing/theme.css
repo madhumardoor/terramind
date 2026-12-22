@@ -1,0 +1,56 @@
+/* Black-and-white palette. Dark is the default; light applies to the workspace when chosen,
+   and the assistant panel is always light so it stands out. */
+
+/* ---------- dark (default) ---------- */
+.tm-ws[data-theme="dark"] { background: #0a0a0a; border-color: rgba(255, 255, 255, 0.14); }
+[data-theme="dark"] .bg-\[\#0e1a2e\]:not([data-theme="light"] *),
+[data-theme="dark"] .bg-\[\#0e1a2e\]\/60:not([data-theme="light"] *) { background: #121212; }
+[data-theme="dark"] .from-emerald-500\/25:not([data-theme="light"] *) {
+  background: #ffffff; color: #0a0a0a; box-shadow: none;
+}
+
+/* ---------- light ---------- */
+[data-theme="light"] { color: #262626; }
+.tm-ws[data-theme="light"] { background: #f5f5f5; border-color: #d4d4d4; }
+[data-theme="light"] .bg-\[\#0e1a2e\], [data-theme="light"] .bg-\[\#0e1a2e\]\/60 { background: #ebebeb; }
+
+[data-theme="light"] .bg-white\/5 { background: #ffffff; }
+[data-theme="light"] .bg-panel\/70, [data-theme="light"] .bg-panel { background: #ffffff; backdrop-filter: none; }
+[data-theme="light"] .bg-slate-900, [data-theme="light"] .bg-slate-900\/70,
+[data-theme="light"] .bg-slate-900\/80, [data-theme="light"] .bg-slate-800\/70 { background: #f5f5f5; }
+[data-theme="light"] .bg-red-900\/20 { background: #fee2e2; }
+[data-theme="light"] .border-white\/10, [data-theme="light"] .border-edge,
+[data-theme="light"] .border-b, [data-theme="light"] .border-t { border-color: #d4d4d4; }
+
+[data-theme="light"] .text-white:not([class*="from-"]) { color: #0a0a0a; }
+[data-theme="light"] [class*="from-"] .text-white { color: #ffffff; }
+[data-theme="light"] .text-slate-200, [data-theme="light"] .text-slate-300 { color: #404040; }
+[data-theme="light"] .text-slate-400, [data-theme="light"] .text-slate-500 { color: #737373; }
+[data-theme="light"] .text-indigo-200, [data-theme="light"] .text-indigo-300 { color: #0a0a0a; }
+[data-theme="light"] .text-red-300 { color: #b91c1c; }
+[data-theme="light"] .text-emerald-300 { color: #0a0a0a; }
+[data-theme="light"] input { color: #0a0a0a; }
+[data-theme="light"] input::placeholder { color: #a3a3a3; }
+[data-theme="light"] .md, [data-theme="light"] .md :where(p, li, strong, h1, h2, h3, h4, td, th) { color: #262626; }
+
+/* active tab and accent buttons: solid black on light */
+[data-theme="light"] .from-emerald-500\/25 { background: #0a0a0a; color: #ffffff; box-shadow: none; }
+
+/* assistant accents (gradients become solid black / soft grey) */
+[data-theme="light"] .from-indigo-600, [data-theme="light"] .from-indigo-500 {
+  background-image: none; background-color: #0a0a0a; color: #ffffff;
+}
+[data-theme="light"] .from-indigo-500\/30, [data-theme="light"] .from-indigo-500\/30 * { background-image: none; }
+[data-theme="light"] .from-indigo-500\/30 { background-color: #e5e5e5; border-color: #d4d4d4; color: #0a0a0a; }
+[data-theme="light"] .bg-fuchsia-500\/30 { display: none; }
+[data-theme="light"] .ai-text { background: none; -webkit-text-fill-color: #0a0a0a; color: #0a0a0a; }
+[data-theme="light"] .think-dot { background: #0a0a0a; }
+[data-theme="light"] button:hover.hover\:border-indigo-400\/50, [data-theme="light"] .hover\:bg-indigo-500\/15:hover {
+  background: #e5e5e5; border-color: #0a0a0a;
+}
+
+/* floating phone button */
+.tm-fab { background: #0a0a0a; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.35); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+
+/* assistant panel: always white, separated from the page (keep last) */
+.tm-assistant.tm-assistant { background: #ffffff; color: #262626; box-shadow: -12px 0 32px -16px rgba(0, 0, 0, 0.6); }
