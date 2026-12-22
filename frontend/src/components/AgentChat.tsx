@@ -189,7 +189,7 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
             <div className="grid w-full gap-2">
               {suggestions.map(s => (
                 <button key={s} onClick={() => send(s)}
-                  className="rounded-xl border border-[#333333] bg-[#212121] px-3 py-2.5 text-left text-[#d4d4d4] hover:border-[#a78bfa]">
+                  className="rounded-xl border border-[#333333] bg-[#212121] px-3 py-2.5 text-left text-[#d4d4d4] hover:border-[#a3a3a3]">
                   {s}
                 </button>
               ))}
@@ -210,7 +210,7 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
                 <Typed text={m.text} animate={!!m.fresh} onTick={scroll} />
                 {jump && (
                   <button onClick={() => onShowOnMap(jump)}
-                    className="mt-2 flex items-center gap-1 rounded-full border border-[#333333] px-3 py-1 text-xs hover:border-[#a78bfa]">
+                    className="mt-2 flex items-center gap-1 rounded-full border border-[#333333] px-3 py-1 text-xs hover:border-[#a3a3a3]">
                     <MapPin size={12} /> Show on map
                   </button>
                 )}
