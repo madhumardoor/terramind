@@ -48,7 +48,7 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
         <div className="grid gap-6 lg:grid-cols-3">
           {cards.map((c, i) => (
             <Reveal key={c.title} delay={i * 120}>
-              <Tilt>
+              <Tilt className="h-full">
                 <article className="tm-card flex h-full flex-col overflow-hidden">
                   <div className="relative h-44 overflow-hidden">
                     <img src={c.photo} alt={c.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
@@ -60,7 +60,7 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
                     <ul className="mt-4 space-y-2 text-sm text-slate-600">
                       {c.bullets.map(b => <li key={b} className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />{b}</li>)}
                     </ul>
-                    <div className="mt-5 grid grid-cols-2 gap-3">
+                    <div className="mt-auto grid grid-cols-2 gap-3 pt-5">
                       {c.metrics.map(([l, v]) => (
                         <div key={l} className="rounded-xl bg-[#f5f8f7] p-3"><div className="text-lg font-semibold">{v}</div><div className="text-xs text-slate-500">{l}</div></div>
                       ))}
@@ -106,10 +106,10 @@ export function DocIntel({ onOpen }: { onOpen: Open }) {
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">
             Reports are read in advance, so answers come from documents rather than guesses.
           </p>
-          <p className="mt-3 max-w-xl rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+          <p className="mt-3 max-w-xl rounded-xl border border-neutral-500/40 p-3 text-sm text-neutral-500">
             Documents are indexed in advance. Uploading your own PDFs is not available yet.
           </p>
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div className="mt-6 flex max-w-xl flex-col gap-2">
             {asks.map(q => (
               <button key={q} onClick={() => onOpen('agent', q)}
                 className="flex items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2 text-left text-sm transition hover:border-emerald-400 hover:bg-emerald-50">
