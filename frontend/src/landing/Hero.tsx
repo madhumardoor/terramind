@@ -85,7 +85,7 @@ export function Hero({ live, onOpen, onNavigate }: {
           </div>
         </div>
 
-        <div className="relative mx-auto aspect-square w-full max-w-[560px]">
+        <div className="tm-globe-wrap relative mx-auto aspect-square w-full max-w-[560px]">
           <Globe />
           <Float className="left-0 top-[12%]" depth={-18} onClick={() => onOpen('overview')}>
             <Label icon={<Leaf size={12} />} text="Vegetation health" />

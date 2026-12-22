@@ -92,11 +92,12 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
   const [chatId, setChatId] = useState(() => readStored(ID_KEY) ?? newChatId())
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const end = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLDivElement>(null)
   const handled = useRef<number | null>(null)
   const loadingRef = useRef(false)
 
-  const scroll = () => end.current?.scrollIntoView({ block: 'end' })
+  // Scroll only the message list. scrollIntoView would also scroll the whole page and push the typing box off screen.
+  const scroll = () => { const el = box.current; if (el) el.scrollTop = el.scrollHeight }
   useEffect(() => { scroll() }, [msgs, loading]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { writeStored(MSGS_KEY, JSON.stringify(msgs)) }, [msgs])
@@ -155,7 +156,7 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div ref={box} className="min-h-0 flex-1 overflow-y-auto p-4 space-y-4">
         {msgs.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-center gap-5 py-8">
             <div className="relative">
@@ -220,7 +221,6 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
             Looking that up…
           </div>
         )}
-        <div ref={end} />
       </div>
 
       <div className="p-3 border-t border-edge">

@@ -8,10 +8,6 @@ import { DEFAULT_CENTER, type MapState } from '../mapTypes'
 import { osmTotal, type LiveData } from './liveData'
 import './theme.css'
 
-const THEME_KEY = 'terramind.theme'
-const readTheme = (): 'dark' | 'light' => {
-  try { return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark' } catch { return 'dark' }
-}
 
 const MapPanel = lazy(() => import('../components/MapPanel').then(m => ({ default: m.MapPanel })))
 const AgentChat = lazy(() => import('../components/AgentChat').then(m => ({ default: m.AgentChat })))
@@ -56,12 +52,14 @@ const Card = ({ title, icon, right, className = '', children }: {
   </section>
 )
 
-export function Workspace({ live, tab, setTab, ask, onAsk }: {
+export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme }: {
   live: LiveData
   tab: WsTab
   setTab: (t: WsTab) => void
   ask: AskRequest | null
   onAsk: (q: string) => void
+  theme: 'dark' | 'light'
+  onToggleTheme: () => void
 }) {
   const { ndviQ, weatherQ, amenityQ, catalogueQ } = live
   const ndvi = ndviQ.data
@@ -70,13 +68,6 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
   const catalogue = catalogueQ.data ?? []
   const mean = ndvi?.interpretation.mean_ndvi
   const total = osmTotal(amenity)
-
-  const [theme, setTheme] = useState<'dark' | 'light'>(readTheme)
-  const toggleTheme = () => setTheme(t => {
-    const n = t === 'dark' ? 'light' : 'dark'
-    try { localStorage.setItem(THEME_KEY, n) } catch { /* theme still works until refresh */ }
-    return n
-  })
 
   const [visited, setVisited] = useState<Set<WsTab>>(new Set(['overview']))
   useEffect(() => { setVisited(v => (v.has(tab) ? v : new Set(v).add(tab))) }, [tab])
@@ -109,11 +100,11 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
   const waking = !ndvi && ndviQ.pending
 
   return (
-    <div data-theme={theme} className="tm-ws overflow-hidden rounded-3xl border border-white/10 bg-[#0b1220] text-slate-200 shadow-2xl shadow-black/50">
+    <div id="workspace" data-theme={theme} className="tm-ws scroll-mt-24 overflow-clip rounded-3xl border border-white/10 bg-[#0b1220] text-slate-200 shadow-2xl shadow-black/50">
       <div className="flex items-center gap-3 border-b border-white/10 bg-[#0e1a2e] px-4 py-3">
         <span className="flex gap-1.5"><i className="h-3 w-3 rounded-full bg-red-400/80" /><i className="h-3 w-3 rounded-full bg-amber-400/80" /><i className="h-3 w-3 rounded-full bg-emerald-400/80" /></span>
         <span className="ml-2 hidden text-xs text-slate-400 sm:block">TerraMind · live workspace</span>
-        <button onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+        <button onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           className="ml-auto flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300 transition hover:text-white">
           {theme === 'dark' ? <Sun size={13} /> : <Moon size={13} />}{theme === 'dark' ? 'Light' : 'Dark'}
         </button>
@@ -253,7 +244,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
 
       {assistantSeen && (
         <aside data-theme="light" className={`tm-assistant ${assistantOpen
-          ? 'fixed inset-x-0 bottom-0 top-16 z-[60] flex flex-col bg-[#0b1220] lg:static lg:inset-auto lg:z-auto lg:h-[680px] lg:self-start lg:w-[380px] xl:w-[420px]'
+          ? 'fixed inset-x-0 bottom-0 top-16 z-[60] flex flex-col bg-[#0b1220] lg:static lg:inset-auto lg:z-auto lg:sticky lg:top-24 lg:h-[clamp(420px,calc(100vh-19rem),680px)] lg:self-start lg:w-[380px] xl:w-[420px]'
           : 'hidden'} shrink-0 border-white/10 lg:border-l`}>
           <div className="flex items-center gap-2 border-b border-white/10 bg-[#0e1a2e] px-4 py-3 text-sm font-medium text-white">
             <Bot size={16} className="text-emerald-300" />Assistant
@@ -261,7 +252,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk }: {
               className="ml-auto rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"><X size={16} /></button>
           </div>
           <div className="relative min-h-0 flex-1">
-            <div className="absolute inset-0 p-3">
+            <div className="absolute inset-0 p-3 [&>div]:min-h-0">
               <Suspense fallback={<Fallback label="Loading assistant…" />}>
                 <AgentChat onShowOnMap={showOnMap} ask={ask} />
               </Suspense>

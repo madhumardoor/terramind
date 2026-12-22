@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Globe2, Menu, X } from 'lucide-react'
+import { Globe2, Menu, Moon, Sun, X } from 'lucide-react'
 
 export const NAV_ITEMS = [
   { id: 'platform', label: 'Platform' },
@@ -8,9 +8,11 @@ export const NAV_ITEMS = [
   { id: 'about', label: 'About' },
 ]
 
-export function Nav({ solid, onNavigate }: {
+export function Nav({ solid, onNavigate, theme, onToggleTheme }: {
   solid: boolean
   onNavigate: (id: string) => void
+  theme: 'dark' | 'light'
+  onToggleTheme: () => void
 }) {
   const [open, setOpen] = useState(false)
   const go = (id: string) => { setOpen(false); onNavigate(id) }
@@ -44,8 +46,17 @@ export function Nav({ solid, onNavigate }: {
         </nav>
 
         <button
+          onClick={onToggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          className="ml-auto flex items-center gap-2 rounded-full border border-white/10 px-3.5 py-2 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white"
+        >
+          {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+          <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+        </button>
+
+        <button
           onClick={() => setOpen(o => !o)}
-          className="ml-auto rounded-lg p-2 text-white md:hidden"
+          className="rounded-lg p-2 text-white md:hidden"
           aria-label="Toggle menu"
         >
           {open ? <X size={22} /> : <Menu size={22} />}
