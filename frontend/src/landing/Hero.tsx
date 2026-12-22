@@ -100,7 +100,7 @@ export function Hero({ live, onOpen, onNavigate }: {
             <div className="mt-1 text-xl font-semibold">{osm != null ? osm.toLocaleString() : '…'}</div>
           </Float>
           <Float className="bottom-[8%] right-[4%]" depth={-14} onClick={() => onOpen('agent')}>
-            <Label icon={<Bot size={12} />} text="Assistant" />
+            <Label icon={<Bot size={12} />} text="Kshitva AI" />
             <div className="mt-1 text-sm font-medium">Ask a question</div>
           </Float>
         </div>

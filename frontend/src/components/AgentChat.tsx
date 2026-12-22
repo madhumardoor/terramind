@@ -152,7 +152,7 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
         <div ref={box} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
           {msgs.length === 0 && (
             <div>
-              <p className="text-neutral-700">Ask about Bengaluru's vegetation, weather, places or farming risk.</p>
+              <p className="text-neutral-700">Ask Kshitva AI about Bengaluru's vegetation, weather, places or farming risk.</p>
               <ul className="mt-3 space-y-2">
                 {SUGGESTIONS.slice(0, 3).map(s => (
                   <li key={s}>
@@ -193,7 +193,7 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
           <div className="flex gap-2">
             <input
               className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-neutral-900 placeholder-neutral-400 outline-none focus:border-neutral-900"
-              placeholder="Type your question"
+              placeholder="Message Kshitva AI"
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && send(input)}

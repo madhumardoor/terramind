@@ -30,7 +30,7 @@ const PROMPTS = [
   'Summarise agricultural risks',
 ]
 
-const ndviColour = (m: number) => (m > 0.4 ? '#22c55e' : m > 0.2 ? '#eab308' : '#ef4444')
+const NEUTRAL = '#a3a3a3' // icons and card accents stay grey so the page is strictly black and white
 const ndviLabel = (m: number) => (m > 0.4 ? 'Good' : m > 0.2 ? 'Moderate' : 'Poor')
 
 const Skeleton = ({ className = '' }: { className?: string }) => (
@@ -129,7 +129,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
             assistantOpen
               ? 'bg-gradient-to-r from-emerald-500/25 to-teal-500/15 text-white shadow-[inset_0_0_0_1px_rgba(52,211,153,0.4)]'
               : 'text-slate-300 hover:bg-white/5 hover:text-white'}`}>
-          Assistant
+          Kshitva AI
         </button>
       </div>
 
@@ -140,7 +140,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
         {tab === 'overview' && (
           <div key="overview" className="fade-up space-y-5">
             <p className="text-sm text-slate-400">
-              Try asking:{' '}
+              Ask Kshitva AI:{' '}
               {PROMPTS.map((q, i) => (
                 <span key={q}>
                   <button onClick={() => onAsk(q)} className="text-slate-200 underline decoration-slate-600 underline-offset-4 hover:decoration-slate-200">{q}</button>
@@ -150,28 +150,28 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
             </p>
 
             <div className="grid grid-cols-2 gap-4 2xl:grid-cols-4">
-              <StatCard icon={<Leaf size={18} />} title="Vegetation Health" colour={mean != null ? ndviColour(mean) : '#3b82f6'} loading={ndviQ.pending && !ndvi}
+              <StatCard icon={<Leaf size={18} />} title="Vegetation Health" colour={NEUTRAL} loading={ndviQ.pending && !ndvi}
                 text={mean != null ? ndviLabel(mean) : '—'} sub={mean != null ? `Index ${mean.toFixed(3)} · details` : undefined}
                 onClick={() => setDetail('veg')} />
-              <StatCard icon={<Cloud size={18} />} title="Temperature" colour="#38bdf8" delay={60} loading={weatherQ.pending && !weather}
+              <StatCard icon={<Cloud size={18} />} title="Temperature" colour={NEUTRAL} delay={60} loading={weatherQ.pending && !weather}
                 value={weather?.mean_temperature_c ?? null} format={n => `${n.toFixed(1)}°C`}
                 sub={weather ? `Rain ${weather.precipitation_mm_day?.toFixed(1)} mm/day · details` : undefined}
                 onClick={() => setDetail('weather')} />
-              <StatCard icon={<MapPin size={18} />} title="Places Mapped" colour="#a78bfa" delay={120} loading={amenityQ.pending && !amenity}
+              <StatCard icon={<MapPin size={18} />} title="Places Mapped" colour={NEUTRAL} delay={120} loading={amenityQ.pending && !amenity}
                 value={total} sub={amenity ? `${Object.keys(amenity).length} kinds of places · open map` : undefined}
                 onClick={() => setTab('map')} />
-              <StatCard icon={<Database size={18} />} title="Datasets" colour="#fb923c" delay={180} loading={catalogueQ.pending && !catalogueQ.data}
+              <StatCard icon={<Database size={18} />} title="Datasets" colour={NEUTRAL} delay={180} loading={catalogueQ.pending && !catalogueQ.data}
                 value={catalogue.length} sub="in catalogue · view" onClick={() => setTab('data')} />
             </div>
 
             <div className="grid gap-5 lg:grid-cols-2">
               {ndvi ? (
-                <Card title="Land Cover" icon={<Leaf size={16} className="text-green-400" />} right="Satellite">
+                <Card title="Land Cover" icon={<Leaf size={16} />} right="Satellite">
                   <Suspense fallback={<Skeleton className="h-44" />}><NdviDonut ndvi={ndvi} /></Suspense>
                 </Card>
               ) : <Skeleton className="h-56" />}
               {weather ? (
-                <Card title="Weather" icon={<Cloud size={16} className="text-sky-400" />} right="Last 30 days · click for details">
+                <Card title="Weather" icon={<Cloud size={16} />} right="Last 30 days · click for details">
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     {[
                       ['Max', `${weather.max_temperature_c?.toFixed(1)}°C`],
@@ -189,7 +189,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
                 </Card>
               ) : <Skeleton className="h-56" />}
               {amenity ? (
-                <Card title="Amenities in Bengaluru" icon={<MapPin size={16} className="text-violet-400" />} right="click a bar to see it on the map" className="lg:col-span-2">
+                <Card title="Amenities in Bengaluru" icon={<MapPin size={16} />} right="click a bar to see it on the map" className="lg:col-span-2">
                   <Suspense fallback={<Skeleton className="h-64" />}><AmenityBars counts={amenity} onPick={showType} /></Suspense>
                 </Card>
               ) : <Skeleton className="h-64 lg:col-span-2" />}
@@ -230,7 +230,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
                       <td className="py-2.5 pr-4 text-slate-200">{d.dataset_name}</td>
                       <td className="pr-4 capitalize text-slate-400">{d.industry}</td>
                       <td className="pr-4 text-right tabular-nums text-slate-300">{d.record_count?.toLocaleString()}</td>
-                      <td><span className="rounded-full bg-green-400/10 px-2 py-0.5 text-xs text-green-400">{d.processing_status}</span></td>
+                      <td><span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-slate-300">{d.processing_status}</span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -244,16 +244,16 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
 
       {assistantSeen && (
         <aside data-theme="light" className={`tm-assistant ${assistantOpen
-          ? 'fixed inset-x-0 bottom-0 top-16 z-[60] flex flex-col bg-[#0b1220] lg:static lg:inset-auto lg:z-auto lg:sticky lg:top-24 lg:h-[clamp(380px,calc(100vh-21rem),560px)] lg:self-start lg:w-[320px] xl:w-[340px]'
+          ? 'fixed inset-x-0 bottom-0 top-16 z-[60] flex flex-col bg-[#0b1220] lg:static lg:inset-auto lg:z-auto lg:sticky lg:top-24 lg:h-[clamp(460px,calc(100vh-15rem),760px)] lg:self-start lg:w-[380px] xl:w-[420px]'
           : 'hidden'} shrink-0 border-white/10 lg:border-l`}>
           <div className="flex items-center border-b border-neutral-200 bg-neutral-100 px-4 py-2.5 text-sm font-medium text-neutral-900">
-            Assistant
-            <button onClick={() => setAssistantOpen(false)} aria-label="Close assistant"
+            Kshitva AI
+            <button onClick={() => setAssistantOpen(false)} aria-label="Close Kshitva AI"
               className="ml-auto rounded p-1 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"><X size={15} /></button>
           </div>
           <div className="relative min-h-0 flex-1">
             <div className="absolute inset-0 [&>div]:min-h-0">
-              <Suspense fallback={<Fallback label="Loading assistant…" />}>
+              <Suspense fallback={<Fallback label="Loading Kshitva AI…" />}>
                 <AgentChat onShowOnMap={showOnMap} ask={ask} variant="panel" />
               </Suspense>
             </div>
@@ -265,7 +265,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
       {!assistantOpen && (
         <button onClick={() => setAssistantOpen(true)}
           className="tm-fab fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full px-5 py-3 text-sm font-medium shadow-xl lg:hidden">
-          Assistant
+          Kshitva AI
         </button>
       )}
 
