@@ -12,6 +12,8 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from pypdf import PdfReader
 
+from app.api import docdb
+
 router = APIRouter(prefix="/docchat", tags=["Document search"])
 MAX_BYTES, MAX_FILES, MAX_SESSIONS, TTL = 5 * 1024 * 1024, 8, 20, 3600
 _sessions: dict = {}
@@ -80,6 +82,7 @@ def upload(file: UploadFile = File(...), session_id: str = Form("")):
         session_id = uuid.uuid4().hex
         session = _sessions[session_id] = {"files": {}, "time": 0}
     session["files"][name] = passages
+    docdb.save_file(session_id, name, passages)
     session["time"] = time.time()
     return {"session_id": session_id, "files": list(session["files"])}
 
@@ -89,8 +92,7 @@ class Question(BaseModel):
     question: str = Field(min_length=1, max_length=500)
 
 
-@router.post("/ask")
-def ask(body: Question):
+def _answer(body: Question):
     session = _sessions.get(body.session_id)
     if not session:
         raise HTTPException(404, "Your files expired. Please upload them again.")
@@ -134,3 +136,10 @@ def ask(body: Question):
     safe = lambda t: re.sub(r"([\\`*_{}\[\]<>()#+\-.!|~])", r"\\\1", t)
     answer = "\n\n".join(f"**{safe(m['file'])}, page {m['page']}**\n\n> {safe(m['text'])}" for m in top)
     return {"answer": answer, "sources": sorted({f"{m['file']} (page {m['page']})" for m in top}), "cached": False}
+
+
+@router.post("/ask")
+def ask(body: Question):
+    result = _answer(body)
+    docdb.save_question(body.session_id, body.question, result["answer"])
+    return result

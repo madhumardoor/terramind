@@ -69,7 +69,7 @@ export function DocIntel(_props: { onOpen?: unknown }) {
           <span className="font-semibold">{doc ? doc.files.join(', ') : 'Click to choose files, or drop them here'}</span>
           {doc && <span className="mt-1 block text-sm text-neutral-500">Click to add more files</span>}
         </label>
-        <p className="mt-2 text-center text-xs text-neutral-500">Shows matching passages from your files. No AI is used.</p>
+        <p className="mt-2 text-center text-xs text-neutral-500">No AI is used. Your file text and questions may be saved, so do not upload private documents.</p>
 
         <div className="mt-6 space-y-5">
           {chat.map((c, i) => (

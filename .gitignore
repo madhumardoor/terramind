@@ -51,3 +51,4 @@ desktop.ini
 *.rar
 backend/data/processed/docchat_cache/
 **/docchat_cache/
+.env.postgres

@@ -40,3 +40,4 @@ anyio
 
 redis>=5
 pypdf
+psycopg[binary]
