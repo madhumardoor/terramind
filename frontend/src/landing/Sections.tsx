@@ -37,7 +37,7 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
       metrics: [['Vegetation index', mean != null ? mean.toFixed(3) : '…'], ['Satellite pixels', '49.3M']] },
     { icon: <Building2 size={18} />, tag: 'Urban', title: 'Urban Infrastructure Intelligence', photo: '/urban.jpg', alt: 'City roads at dusk seen from above', tab: 'map',
       bullets: ['Hospitals, schools, banks and more on one map', 'Find what is within a set distance of you', 'Accessibility score for any location'],
-      metrics: [['Places mapped', osm != null ? osm.toLocaleString() : '…'], ['Kinds of places', '15']] },
+      metrics: [['Places mapped', osm != null ? osm.toLocaleString() : '…'], ['Kinds of places', '18']] },
     { icon: <Factory size={18} />, tag: 'Manufacturing', title: 'Manufacturing Intelligence', photo: '/manufacturing.jpg', alt: 'Camera inspecting metal parts', tab: 'manufacturing',
       bullets: ['Upload a product photo to check it', 'Looks for visible cracks and damage, and says when it cannot tell', 'Risk level and recommendation per image'],
       metrics: [['Possible results', '3'], ['Setup needed', 'None']] },
@@ -139,7 +139,7 @@ export function About() {
           sub="TerraMind is a portfolio project that brings maps, satellite pictures, weather, product photos and documents together in one place." />
         <div className="mb-12 grid grid-cols-2 gap-4 md:grid-cols-4">
           {[
-            { v: 6253, d: 0, s: '', l: 'places mapped' },
+            { v: 18099, d: 0, s: '', l: 'places mapped' },
             { v: 49.3, d: 1, s: 'M', l: 'satellite pixels processed' },
             { v: 30, d: 0, s: '', l: 'days of weather' },
             { v: 230, d: 0, s: '', l: 'indexed document passages' },
@@ -184,7 +184,7 @@ export function Footer({ onNavigate }: { onNavigate: (id: string) => void }) {
           {links.map(([id, l]) => <button key={id} onClick={() => onNavigate(id)} className="hover:text-white">{l}</button>)}
         </div>
         <p className="text-xs leading-relaxed">
-          Map data © OpenStreetMap contributors (ODbL). Weather: NASA POWER. Contains modified Copernicus Sentinel data.
+          Map data © OpenStreetMap contributors (ODbL). Education, health and water: Karnataka GIS, BBMP, NIN, NIC, NHP. Weather: NASA POWER. Contains modified Copernicus Sentinel data.
           Built by Madhu.
         </p>
       </div>
