@@ -1,3 +1,4 @@
+import { AgriPanel } from './AgriPanel'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, Brain, Building2, Factory, Leaf, Layers, ScanSearch, Workflow } from 'lucide-react'
 import { CountUp, Heading, Reveal } from './ui'
@@ -27,6 +28,7 @@ function Tilt({ children, className }: { children: ReactNode; className?: string
 export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
   const mean = live.ndviQ.data?.interpretation.mean_ndvi
   const osm = osmTotal(live.amenityQ.data)
+  const [area, setArea] = useState('All')
   const cards: {
     icon: ReactNode; tag: string; title: string; photo: string; alt: string; tab: WsTab; bullets: string[]; metrics: [string, string][]
   }[] = [
@@ -45,15 +47,20 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
       <div className="mx-auto max-w-7xl">
         <Heading eyebrow="Solutions" title={<>Three intelligence <span className="tm-gradient-text">modules</span></>}
           sub="Each module is built on shared engines, so new industries plug in without rebuilding the platform." />
-        <div className="grid gap-6 lg:grid-cols-3">
-          {cards.map((c, i) => (
+        <div className="mb-8 flex flex-wrap justify-center gap-2">
+          {['All', 'Agriculture', 'Urban', 'Manufacturing'].map(a => (
+            <button key={a} onClick={() => setArea(a)} aria-pressed={area === a}
+              className={`rounded-full border border-neutral-500/50 px-5 py-2 text-sm ${area === a ? 'bg-neutral-500 text-[#ffffff]' : ''}`}>{a}</button>
+          ))}
+        </div>
+        <div className={area === 'All' ? 'grid gap-6 lg:grid-cols-3' : 'mx-auto grid max-w-md gap-6'}>
+          {cards.filter(c => area === 'All' || c.tag === area).map((c, i) => (
             <Reveal key={c.title} delay={i * 120}>
               <Tilt className="h-full">
                 <article className="tm-card flex h-full flex-col overflow-hidden">
                   <div className="relative h-44 overflow-hidden">
                     <img src={c.photo} alt={c.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
                     <span className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1 text-xs text-[#ffffff]">{c.icon}{c.tag}</span>
-                    <span className="absolute bottom-2 right-3 rounded bg-black/70 px-1.5 text-[10px] text-[#ffffff]">AI-generated image</span>
                   </div>
                   <div className="flex flex-1 flex-col p-6">
                     <h3 className="tm-display text-2xl">{c.title}</h3>
@@ -75,6 +82,7 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
             </Reveal>
           ))}
         </div>
+        {area === 'Agriculture' && <AgriPanel />}
       </div>
     </section>
   )

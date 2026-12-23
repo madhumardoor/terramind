@@ -44,7 +44,7 @@ const TABS: { id: Tab; label: string; icon: typeof Leaf }[] = [
   { id: 'data',          label: 'Data',          icon: Database },
 ]
 
-const ndviColour = (m: number) => (m > 0.4 ? '#22c55e' : m > 0.2 ? '#eab308' : '#ef4444')
+const ndviColour = (m: number) => (m > 0.4 ? '#e5e5e5' : m > 0.2 ? '#737373' : '#ef4444')
 const ndviLabel  = (m: number) => (m > 0.4 ? 'Good' : m > 0.2 ? 'Moderate' : 'Poor')
 
 function Panel({ title, icon, right, children, className = '' }: {
@@ -216,7 +216,7 @@ export default function App() {
                     value={weather?.mean_temperature_c ?? null} format={n => `${n.toFixed(1)}°C`}
                     sub={weather ? `Rain ${weather.precipitation_mm_day?.toFixed(1)} mm/day · details` : undefined}
                     onClick={() => setDetail('weather')} />
-                  <StatCard icon={<MapPin size={18} />} title="OSM Features" colour="#a78bfa" delay={120} loading={amenityQ.pending && !amenity}
+                  <StatCard icon={<MapPin size={18} />} title="OSM Features" colour="#a3a3a3" delay={120} loading={amenityQ.pending && !amenity}
                     value={osmTotal} sub={amenity ? `${Object.keys(amenity).length} amenity types · open map` : undefined}
                     onClick={() => go('map')} />
                   <StatCard icon={<Database size={18} />} title="Datasets" colour="#fb923c" delay={180} loading={catalogueQ.pending && !catalogueQ.data}
