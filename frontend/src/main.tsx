@@ -20,3 +20,8 @@ createRoot(document.getElementById('root')!).render(
     <Root />
   </StrictMode>,
 )
+// Mark light mode for box styling: the theme button reads "Dark" while the page is light
+setInterval(() => {
+  const light = [...document.querySelectorAll('button')].some(b => b.textContent?.trim() === 'Dark')
+  document.documentElement.dataset.boxes = light ? 'light' : 'dark'
+}, 500)

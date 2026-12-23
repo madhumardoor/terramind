@@ -1,3 +1,4 @@
+import { AgriPanel } from './AgriPanel'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, Brain, Building2, Factory, Leaf, Layers, ScanSearch, Workflow } from 'lucide-react'
 import { CountUp, Heading, Reveal } from './ui'
@@ -27,6 +28,7 @@ function Tilt({ children, className }: { children: ReactNode; className?: string
 export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
   const mean = live.ndviQ.data?.interpretation.mean_ndvi
   const osm = osmTotal(live.amenityQ.data)
+  const [area, setArea] = useState('All')
   const cards: {
     icon: ReactNode; tag: string; title: string; photo: string; alt: string; tab: WsTab; bullets: string[]; metrics: [string, string][]
   }[] = [
@@ -45,8 +47,14 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
       <div className="mx-auto max-w-7xl">
         <Heading eyebrow="Solutions" title={<>Three intelligence <span className="tm-gradient-text">modules</span></>}
           sub="Each module is built on shared engines, so new industries plug in without rebuilding the platform." />
-        <div className="grid gap-6 lg:grid-cols-3">
-          {cards.map((c, i) => (
+        <div className="mb-8 flex flex-wrap justify-center gap-2">
+          {['All', 'Agriculture', 'Urban', 'Manufacturing'].map(a => (
+            <button key={a} onClick={() => setArea(a)} aria-pressed={area === a}
+              className={`rounded-full border border-neutral-500/50 px-5 py-2 text-sm ${area === a ? 'bg-neutral-500 text-[#ffffff]' : ''}`}>{a}</button>
+          ))}
+        </div>
+        <div className={area === 'All' ? 'grid gap-6 lg:grid-cols-3' : 'mx-auto grid max-w-md gap-6'}>
+          {cards.filter(c => area === 'All' || c.tag === area).map((c, i) => (
             <Reveal key={c.title} delay={i * 120}>
               <Tilt className="h-full">
                 <article className="tm-card flex h-full flex-col overflow-hidden">
@@ -74,6 +82,7 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
             </Reveal>
           ))}
         </div>
+        {area === 'Agriculture' && <AgriPanel />}
       </div>
     </section>
   )

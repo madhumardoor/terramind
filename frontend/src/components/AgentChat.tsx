@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useId, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import { ArrowUp, MapPin, SquarePen } from 'lucide-react'
@@ -90,6 +91,20 @@ function Logo({ size }: { size: number }) {
   )
 }
 
+const VOICES: Record<string, string> = {
+  English: 'en-IN', Kannada: 'kn-IN', Hindi: 'hi-IN', Tamil: 'ta-IN', Telugu: 'te-IN', Marathi: 'mr-IN', Bengali: 'bn-IN',
+}
+
+/** Read an answer aloud, picking the voice from the script it is written in. */
+function speak(text: string) {
+  const u = new SpeechSynthesisUtterance(text.replace(/[*_#>`\\]/g, ''))
+  u.lang = /[\u0C80-\u0CFF]/.test(text) ? 'kn-IN' : /[\u0B80-\u0BFF]/.test(text) ? 'ta-IN'
+    : /[\u0C00-\u0C7F]/.test(text) ? 'te-IN' : /[\u0980-\u09FF]/.test(text) ? 'bn-IN'
+    : /[\u0900-\u097F]/.test(text) ? 'hi-IN' : 'en-IN'
+  speechSynthesis.cancel()
+  speechSynthesis.speak(u)
+}
+
 function Typed({ text, animate, onTick }: { text: string; animate: boolean; onTick: () => void }) {
   const [n, setN] = useState(animate ? 0 : text.length)
   useEffect(() => {
@@ -118,6 +133,16 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
   const [msgs, setMsgs] = useState<Msg[]>(loadMessages)
   const [chatId, setChatId] = useState(() => readStored(ID_KEY) ?? newChatId())
   const [input, setInput] = useState('')
+  const [full, setFull] = useState(false)
+  useEffect(() => {
+    if (!full) return
+    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') setFull(false) }
+    const before = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', close)
+    return () => { document.body.style.overflow = before; window.removeEventListener('keydown', close) }
+  }, [full])
+  const [lang, setLang] = useState('English')
   const [loading, setLoading] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const handled = useRef<number | null>(null)
@@ -143,7 +168,7 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
     setMsgs(m => [...m, { role: 'user', text: q }])
     setLoading(true)
     try {
-      const res = await queryAgent(q, chatId, toHistory(msgs))
+      const res = await queryAgent(lang === 'English' ? q : `${q}\n\n(Please answer in ${lang}.)`, chatId, toHistory(msgs))
       setMsgs(m => [...m, { role: 'agent', text: res.data.answer, result: res.data, fresh: true }])
     } catch (e: any) {
       const detail = String(e?.response?.data?.detail ?? '')
@@ -171,8 +196,8 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
   const inPanel = variant === 'panel'
   const suggestions = SUGGESTIONS.slice(0, inPanel ? 3 : 4)
 
-  return (
-    <div className={`flex h-full min-h-0 flex-col bg-[#0a0a0a] text-sm text-[#ececec] ${
+  const view = (
+    <div className={`${full ? 'fixed inset-0 z-[1000] px-[max(0px,calc((100vw-56rem)/2))]' : 'h-full'} flex min-h-0 flex-col bg-[#0a0a0a] text-sm text-[#ececec] ${
       inPanel ? '' : 'min-h-[480px] overflow-hidden rounded-2xl border border-[#262626]'}`}>
       {!inPanel && (
         <div className="flex items-center gap-2 border-b border-[#262626] px-4 py-3">
@@ -180,6 +205,12 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
           <span className="font-medium">Kshitva AI</span>
         </div>
       )}
+
+      <div className="flex justify-end px-3 pt-2">
+        <button onClick={() => setFull(v => !v)} className="rounded-full border border-[#333333] px-3 py-1 text-xs">
+          {full ? 'Exit full screen' : 'Full screen'}
+        </button>
+      </div>
 
       <div ref={box} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
         <style>{'.kx-answer, .kx-answer * { color: #ececec !important; }'}</style>
@@ -209,6 +240,7 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
               <span className="mt-0.5 shrink-0"><Logo size={24} /></span>
               <div className={`min-w-0 flex-1 break-words leading-7 ${m.error ? 'text-[#fca5a5]' : 'kx-answer'}`}>
                 <Typed text={m.text} animate={!!m.fresh} onTick={scroll} />
+                <button onClick={() => speak(m.text)} className="mt-1 mr-3 text-xs underline underline-offset-4">Listen</button>
                 {jump && (
                   <button onClick={() => onShowOnMap(jump)}
                     className="mt-2 flex items-center gap-1 rounded-full border border-[#333333] px-3 py-1 text-xs hover:border-[#21d4a0]">
@@ -229,6 +261,10 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
       </div>
 
       <div className="px-3 pb-3 pt-2">
+        <select value={lang} onChange={e => setLang(e.target.value)} aria-label="Answer language"
+          className="mb-2 rounded-full border border-[#333333] bg-[#171717] px-3 py-1 text-xs text-[#ececec]">
+          {Object.keys(VOICES).map(l => <option key={l}>{l}</option>)}
+        </select>
         {msgs.length > 0 && (
           <button onClick={startNewChat} disabled={loading}
             className="mb-2 flex items-center gap-1 text-xs text-[#a3a3a3] hover:text-[#ffffff] disabled:opacity-40">
@@ -258,4 +294,6 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
       </div>
     </div>
   )
+
+  return full ? createPortal(view, document.body) : view
 }
