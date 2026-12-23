@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
-import { Bot, ChevronDown, MapPin, Send, Sparkles, User } from 'lucide-react'
+import { ArrowUp, MapPin, SquarePen } from 'lucide-react'
 import { queryAgent, type AgentResponse, type ChatTurn } from '../api'
 
 interface Msg {
@@ -21,8 +21,8 @@ const SUGGESTIONS = [
   'Where are most schools concentrated?',
 ]
 
-const ID_KEY = 'terramind.chatId'
-const MSGS_KEY = 'terramind.messages'
+const ID_KEY = 'kshitva.chatId'
+const MSGS_KEY = 'kshitva.messages'
 
 /** Browser storage can be blocked, so every read and write is guarded. */
 function readStored(key: string): string | null {
@@ -67,6 +67,29 @@ function mapJumpFrom(result?: AgentResponse): MapJump | null {
   }
 }
 
+/** KSHITVA mark: a planet with a K cut out of it. */
+function Logo({ size }: { size: number }) {
+  const id = 'k' + useId().replace(/:/g, '')
+  return (
+    <svg width={size} height={size} viewBox="0 0 400 400" aria-hidden="true">
+      <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400">
+        <circle cx="200" cy="200" r="200" fill="#fff" />
+        <g fill="none" stroke="#000" strokeWidth={size < 40 ? 44 : 30}>
+          <path d="M136 -20V420" />
+          <path d="M362 -22L140 200L362 422" />
+        </g>
+        {size >= 40 && (
+          <>
+            <path d="M220 135A92 92 0 0 1 220 265M261 94A150 150 0 0 1 261 306" fill="none" stroke="#000" strokeWidth="16" />
+            <path d="M205 180L225 200L205 220L185 200Z" fill="#000" />
+          </>
+        )}
+      </mask>
+      <rect width="400" height="400" fill="#ffffff" mask={`url(#${id})`} />
+    </svg>
+  )
+}
+
 function Typed({ text, animate, onTick }: { text: string; animate: boolean; onTick: () => void }) {
   const [n, setN] = useState(animate ? 0 : text.length)
   useEffect(() => {
@@ -87,17 +110,21 @@ function Typed({ text, animate, onTick }: { text: string; animate: boolean; onTi
   )
 }
 
-export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => void; ask: AskRequest | null }) {
+export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
+  onShowOnMap: (j: MapJump) => void
+  ask: AskRequest | null
+  variant?: 'card' | 'panel'
+}) {
   const [msgs, setMsgs] = useState<Msg[]>(loadMessages)
   const [chatId, setChatId] = useState(() => readStored(ID_KEY) ?? newChatId())
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [open, setOpen] = useState<number | null>(null)
-  const end = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLDivElement>(null)
   const handled = useRef<number | null>(null)
   const loadingRef = useRef(false)
 
-  const scroll = () => end.current?.scrollIntoView({ block: 'end' })
+  // Scroll only the message list. scrollIntoView would also scroll the whole page and push the typing box off screen.
+  const scroll = () => { const el = box.current; if (el) el.scrollTop = el.scrollHeight }
   useEffect(() => { scroll() }, [msgs, loading]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { writeStored(MSGS_KEY, JSON.stringify(msgs)) }, [msgs])
@@ -106,7 +133,6 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
     if (loadingRef.current) return
     setChatId(newChatId())
     setMsgs([])
-    setOpen(null)
   }
 
   const send = async (q: string) => {
@@ -142,39 +168,29 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
     void send(ask.q)
   }, [ask]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return (
-    <div className="spotlight bg-panel/70 backdrop-blur rounded-2xl border border-edge flex flex-col h-full min-h-[480px]">
-      <div className="px-4 py-3 border-b border-edge flex items-center gap-2">
-        <span className="h-6 w-6 rounded-lg bg-gradient-to-br from-indigo-500 to-fuchsia-500 grid place-items-center">
-          <Sparkles size={13} className="text-white" />
-        </span>
-        <span className="text-sm font-medium">TerraMind Agent</span>
-        <span className="text-xs text-slate-400 ml-auto">LangGraph + Gemini</span>
-        {msgs.length > 0 && (
-          <button onClick={startNewChat} disabled={loading}
-            className="text-xs border border-edge rounded-full px-2.5 py-1 text-slate-300 hover:border-indigo-400/50 disabled:opacity-40">
-            New chat
-          </button>
-        )}
-      </div>
+  const inPanel = variant === 'panel'
+  const suggestions = SUGGESTIONS.slice(0, inPanel ? 3 : 4)
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+  return (
+    <div className={`flex h-full min-h-0 flex-col bg-[#0a0a0a] text-sm text-[#ececec] ${
+      inPanel ? '' : 'min-h-[480px] overflow-hidden rounded-2xl border border-[#262626]'}`}>
+      {!inPanel && (
+        <div className="flex items-center gap-2 border-b border-[#262626] px-4 py-3">
+          <Logo size={20} />
+          <span className="font-medium">Kshitva AI</span>
+        </div>
+      )}
+
+      <div ref={box} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
+        <style>{'.kx-answer, .kx-answer * { color: #ececec !important; }'}</style>
         {msgs.length === 0 && (
-          <div className="h-full flex flex-col items-center justify-center text-center gap-5 py-8">
-            <div className="relative">
-              <div className="absolute inset-0 rounded-full bg-fuchsia-500/30 blur-xl animate-pulse" />
-              <div className="relative p-4 rounded-2xl bg-gradient-to-br from-indigo-500/30 to-fuchsia-500/30 border border-indigo-400/30">
-                <Sparkles size={28} className="text-indigo-200" />
-              </div>
-            </div>
-            <div>
-              <div className="font-semibold text-lg ai-text">Ask anything about Bengaluru</div>
-              <div className="text-sm text-slate-400 mt-1">Vegetation, weather, amenities, agricultural risk…</div>
-            </div>
-            <div className="flex flex-wrap justify-center gap-2 max-w-lg">
-              {SUGGESTIONS.map(s => (
+          <div className="flex min-h-full flex-col items-center justify-center gap-4 text-center">
+            <Logo size={48} />
+            <p className="text-lg font-semibold">What do you want to know about Bengaluru?</p>
+            <div className="grid w-full gap-2">
+              {suggestions.map(s => (
                 <button key={s} onClick={() => send(s)}
-                  className="text-sm bg-slate-800/70 hover:bg-indigo-500/15 hover:border-indigo-400/50 border border-edge rounded-full px-3 py-1.5 text-slate-300 transition">
+                  className="rounded-xl border border-[#333333] bg-[#171717] px-3 py-2.5 text-left text-[#d4d4d4] hover:border-[#21d4a0]">
                   {s}
                 </button>
               ))}
@@ -184,77 +200,59 @@ export function AgentChat({ onShowOnMap, ask }: { onShowOnMap: (j: MapJump) => v
 
         {msgs.map((m, i) => {
           const jump = mapJumpFrom(m.result)
-          return (
-            <div key={i} className={`fade-up flex gap-3 ${m.role === 'user' ? 'justify-end' : ''}`}>
-              {m.role === 'agent' && (
-                <span className="shrink-0 h-7 w-7 rounded-lg bg-gradient-to-br from-indigo-500/30 to-fuchsia-500/30 text-indigo-200 grid place-items-center"><Bot size={15} /></span>
-              )}
-              <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                m.role === 'user' ? 'bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white'
-                : m.error ? 'bg-red-900/20 text-red-300' : 'bg-slate-900/70 border border-edge text-slate-200'}`}>
-                {m.role === 'agent'
-                  ? <Typed text={m.text} animate={!!m.fresh} onTick={scroll} />
-                  : m.text}
-
-                {m.result && (
-                  <div className="mt-2 pt-2 border-t border-edge flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                    <span>{m.result.total_steps} steps</span>
-                    {[...new Set(m.result.tool_calls.map(t => t.tool))].map(t => (
-                      <span key={t} className="bg-slate-800 rounded px-1.5 py-0.5">{t}</span>
-                    ))}
-                    {jump && (
-                      <button onClick={() => onShowOnMap(jump)}
-                        className="ml-auto flex items-center gap-1 text-indigo-300 hover:text-indigo-200">
-                        <MapPin size={12} /> Show on map
-                      </button>
-                    )}
-                    {m.result.steps.length > 0 && (
-                      <button onClick={() => setOpen(open === i ? null : i)}
-                        className="flex items-center gap-1 hover:text-slate-200">
-                        Reasoning <ChevronDown size={12} className={open === i ? 'rotate-180' : ''} />
-                      </button>
-                    )}
-                  </div>
-                )}
-                {m.result && open === i && (
-                  <ol className="mt-2 text-xs text-slate-400 space-y-1 list-decimal pl-4">
-                    {m.result.steps.map((s, k) => <li key={k}>{s}</li>)}
-                  </ol>
+          return m.role === 'user' ? (
+            <div key={i} className="flex justify-end">
+              <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-3xl bg-[#262626] px-4 py-2.5">{m.text}</div>
+            </div>
+          ) : (
+            <div key={i} className="flex gap-3">
+              <span className="mt-0.5 shrink-0"><Logo size={24} /></span>
+              <div className={`min-w-0 flex-1 break-words leading-7 ${m.error ? 'text-[#fca5a5]' : 'kx-answer'}`}>
+                <Typed text={m.text} animate={!!m.fresh} onTick={scroll} />
+                {jump && (
+                  <button onClick={() => onShowOnMap(jump)}
+                    className="mt-2 flex items-center gap-1 rounded-full border border-[#333333] px-3 py-1 text-xs hover:border-[#21d4a0]">
+                    <MapPin size={12} /> Show on map
+                  </button>
                 )}
               </div>
-              {m.role === 'user' && (
-                <span className="shrink-0 h-7 w-7 rounded-lg bg-slate-700 grid place-items-center"><User size={15} /></span>
-              )}
             </div>
           )
         })}
 
         {loading && (
-          <div className="flex items-center gap-3 text-sm text-slate-400">
-            <span className="shrink-0 h-7 w-7 rounded-lg bg-gradient-to-br from-indigo-500/30 to-fuchsia-500/30 grid place-items-center"><Bot size={15} className="text-indigo-200" /></span>
-            <span className="flex gap-1">
-              <i className="think-dot w-1.5 h-1.5 rounded-full bg-indigo-300" />
-              <i className="think-dot w-1.5 h-1.5 rounded-full bg-fuchsia-300" />
-              <i className="think-dot w-1.5 h-1.5 rounded-full bg-emerald-300" />
-            </span>
-            Reasoning and calling tools…
+          <div className="flex items-center gap-3 text-[#a3a3a3]">
+            <span className="animate-pulse"><Logo size={24} /></span>
+            Looking that up…
           </div>
         )}
-        <div ref={end} />
       </div>
 
-      <div className="p-3 border-t border-edge">
-        <div className="ai-glow flex gap-2 rounded-2xl bg-slate-900/80 border border-edge p-1.5 transition">
-          <input
-            className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder-slate-500 outline-none"
-            placeholder="Ask about Bengaluru's vegetation, hospitals, weather…"
+      <div className="px-3 pb-3 pt-2">
+        {msgs.length > 0 && (
+          <button onClick={startNewChat} disabled={loading}
+            className="mb-2 flex items-center gap-1 text-xs text-[#a3a3a3] hover:text-[#ffffff] disabled:opacity-40">
+            <SquarePen size={12} /> New chat
+          </button>
+        )}
+        <div className="flex items-end gap-2 rounded-[28px] border border-[#333333] bg-[#171717] p-2 focus-within:border-[#21d4a0]">
+          <textarea
+            rows={1}
+            aria-label="Message Kshitva AI"
+            className="max-h-32 min-w-0 flex-1 resize-none bg-transparent px-3 py-1.5 leading-6 text-[#ececec] placeholder-[#8a8a8a] outline-none [field-sizing:content]"
+            placeholder="Message Kshitva AI"
             value={input}
             onChange={e => setInput(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && send(input)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                void send(input)
+              }
+            }}
           />
-          <button onClick={() => send(input)} disabled={loading || !input.trim()}
-            className="bg-gradient-to-br from-indigo-500 to-fuchsia-500 hover:brightness-110 disabled:opacity-40 rounded-xl px-4 transition">
-            <Send size={16} />
+          <button onClick={() => send(input)} disabled={loading || !input.trim()} aria-label="Send"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#21d4a0] text-[#000000] disabled:opacity-30">
+            <ArrowUp size={18} />
           </button>
         </div>
       </div>
