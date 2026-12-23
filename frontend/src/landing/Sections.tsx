@@ -53,7 +53,6 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
                   <div className="relative h-44 overflow-hidden">
                     <img src={c.photo} alt={c.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
                     <span className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1 text-xs text-[#ffffff]">{c.icon}{c.tag}</span>
-                    <span className="absolute bottom-2 right-3 rounded bg-black/70 px-1.5 text-[10px] text-[#ffffff]">AI-generated image</span>
                   </div>
                   <div className="flex flex-1 flex-col p-6">
                     <h3 className="tm-display text-2xl">{c.title}</h3>
