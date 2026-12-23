@@ -116,3 +116,4 @@ class TerraMindAgent:
                 steps.append(f"Got result from: {msg.name}")
         logger.info(f"Agent completed: {len(tool_calls)} tool calls")
         return {"query": query, "answer": answer, "steps": steps, "tool_calls": tool_calls, "total_steps": len(steps)}
+        
