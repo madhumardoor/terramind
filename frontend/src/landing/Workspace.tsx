@@ -260,7 +260,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme,
 
       {assistantSeen && (
         <aside data-theme="light" className={`tm-assistant ${assistantOpen
-          ? 'fixed inset-x-0 bottom-0 top-16 z-[60] flex flex-col bg-[#0b1220] lg:static lg:inset-auto lg:z-auto lg:sticky lg:top-24 lg:h-[clamp(460px,calc(100vh-15rem),760px)] lg:self-start lg:w-[380px] xl:w-[420px]'
+          ? 'fixed inset-x-0 bottom-0 top-16 z-[60] flex flex-col bg-[#0b1220] lg:static lg:inset-auto lg:z-auto lg:sticky lg:top-24 lg:h-[calc(100vh-6.5rem)] lg:self-start lg:w-[440px] xl:w-[420px]'
           : 'hidden'} shrink-0 border-white/10 lg:border-l`}>
           <div className="flex items-center border-b border-neutral-200 bg-neutral-100 px-4 py-2.5 text-sm font-medium text-neutral-900">
             Kshitva AI
