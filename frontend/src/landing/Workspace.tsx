@@ -52,7 +52,8 @@ const Card = ({ title, icon, right, className = '', children }: {
   </section>
 )
 
-export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme }: {
+export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme, focus }: {
+  focus?: 'agriculture' | 'urban'
   live: LiveData
   tab: WsTab
   setTab: (t: WsTab) => void
@@ -98,12 +99,17 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
   }
   const rows = catalogue.filter(d => `${d.dataset_name} ${d.industry}`.toLowerCase().includes(filter.toLowerCase()))
   const waking = !ndvi && ndviQ.pending
+  // a topic screen shows only what belongs to that topic
+  const farm = focus !== 'urban'
+  const city = focus !== 'agriculture'
+  const tabs = TABS.filter(t => !focus || (focus === 'urban' ? t.id === 'overview' || t.id === 'map' : t.id === 'overview'))
+  const prompts = PROMPTS.filter(p => !focus || (focus === 'urban') === p.startsWith('Hospital'))
 
   return (
     <div id="workspace" data-theme={theme} className="tm-ws scroll-mt-24 overflow-clip rounded-3xl border border-white/10 bg-[#0b1220] text-slate-200 shadow-2xl shadow-black/50">
       <div className="flex items-center gap-3 border-b border-white/10 bg-[#0e1a2e] px-4 py-3">
         <span className="flex gap-1.5"><i className="h-3 w-3 rounded-full bg-red-400/80" /><i className="h-3 w-3 rounded-full bg-amber-400/80" /><i className="h-3 w-3 rounded-full bg-emerald-400/80" /></span>
-        <span className="ml-2 hidden text-xs text-slate-400 sm:block">TerraMind · live workspace</span>
+        <span className="ml-2 hidden text-xs text-slate-400 sm:block">KSHITVA · live workspace</span>
         <button onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           className="ml-auto flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300 transition hover:text-white">
           {theme === 'dark' ? <Sun size={13} /> : <Moon size={13} />}{theme === 'dark' ? 'Light' : 'Dark'}
@@ -115,7 +121,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
       </div>
 
       <div className="flex gap-1 overflow-x-auto border-b border-white/10 bg-[#0e1a2e]/60 p-2">
-        {TABS.map(({ id, label, icon: Icon }) => (
+        {tabs.map(({ id, label, icon: Icon }) => (
           <button key={id} onClick={() => setTab(id)}
             className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm transition ${
               tab === id
@@ -141,15 +147,16 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
           <div key="overview" className="fade-up space-y-5">
             <p className="text-sm text-slate-400">
               Ask Kshitva AI:{' '}
-              {PROMPTS.map((q, i) => (
+              {prompts.map((q, i) => (
                 <span key={q}>
                   <button onClick={() => onAsk(q)} className="text-slate-200 underline decoration-slate-600 underline-offset-4 hover:decoration-slate-200">{q}</button>
-                  {i < PROMPTS.length - 1 && <span className="mx-2 text-slate-600">·</span>}
+                  {i < prompts.length - 1 && <span className="mx-2 text-slate-600">·</span>}
                 </span>
               ))}
             </p>
 
             <div className="grid grid-cols-2 gap-4 2xl:grid-cols-4">
+{farm && (<>
               <StatCard icon={<Leaf size={18} />} title="Vegetation Health" colour={NEUTRAL} loading={ndviQ.pending && !ndvi}
                 text={mean != null ? ndviLabel(mean) : '—'} sub={mean != null ? `Index ${mean.toFixed(3)} · details` : undefined}
                 onClick={() => setDetail('veg')} />
@@ -157,15 +164,21 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
                 value={weather?.mean_temperature_c ?? null} format={n => `${n.toFixed(1)}°C`}
                 sub={weather ? `Rain ${weather.precipitation_mm_day?.toFixed(1)} mm/day · details` : undefined}
                 onClick={() => setDetail('weather')} />
+</>)}
+{city && (<>
               <StatCard icon={<MapPin size={18} />} title="Places Mapped" colour={NEUTRAL} delay={120} loading={amenityQ.pending && !amenity}
                 value={total} sub={amenity ? `${Object.keys(amenity).length} kinds of places · open map` : undefined}
                 onClick={() => setTab('map')} />
+</>)}
+{city && !focus && (<>
               <StatCard icon={<Database size={18} />} title="Datasets" colour={NEUTRAL} delay={180} loading={catalogueQ.pending && !catalogueQ.data}
                 value={catalogue.length} sub="in catalogue · view" onClick={() => setTab('data')} />
+</>)}
             </div>
 
             <div className="grid gap-5 lg:grid-cols-2">
-              {ndvi ? (
+              {farm && (<>
+{ndvi ? (
                 <Card title="Land Cover" icon={<Leaf size={16} />} right="Satellite">
                   <Suspense fallback={<Skeleton className="h-44" />}><NdviDonut ndvi={ndvi} /></Suspense>
                 </Card>
@@ -188,17 +201,20 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme 
                   </div>
                 </Card>
               ) : <Skeleton className="h-56" />}
-              {amenity ? (
+</>)}
+{city && (<>
+{amenity ? (
                 <Card title="Amenities in Bengaluru" icon={<MapPin size={16} />} right="click a bar to see it on the map" className="lg:col-span-2">
                   <Suspense fallback={<Skeleton className="h-64" />}><AmenityBars counts={amenity} onPick={showType} /></Suspense>
                 </Card>
               ) : <Skeleton className="h-64 lg:col-span-2" />}
+</>)}
             </div>
           </div>
         )}
 
         {visited.has('map') && (
-          <div className={`h-[640px] ${tab === 'map' ? 'fade-up' : 'hidden'}`}>
+          <div className={`tm-map h-[640px] ${tab === 'map' ? 'fade-up' : 'hidden'}`}>
             <Suspense fallback={<Fallback label="Loading map…" />}>
               <MapPanel state={mapState} onChange={p => setMapState(s => ({ ...s, ...p }))} basicTypes={basicTypes} />
             </Suspense>

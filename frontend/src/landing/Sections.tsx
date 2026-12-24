@@ -25,10 +25,10 @@ function Tilt({ children, className }: { children: ReactNode; className?: string
   )
 }
 
-export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
+export function Modules({ live, onOpen, only }: { live: LiveData; onOpen: Open; only?: string }) {
   const mean = live.ndviQ.data?.interpretation.mean_ndvi
   const osm = osmTotal(live.amenityQ.data)
-  const [area, setArea] = useState('All')
+  const [area, setArea] = useState(only ?? 'All')
   const cards: {
     icon: ReactNode; tag: string; title: string; photo: string; alt: string; tab: WsTab; bullets: string[]; metrics: [string, string][]
   }[] = [
@@ -45,6 +45,7 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
   return (
     <section id="solutions" className="scroll-mt-20 px-5 py-24 md:px-8">
       <div className="mx-auto max-w-7xl">
+        {!only && (<>
         <Heading eyebrow="Solutions" title={<>Three intelligence <span className="tm-gradient-text">modules</span></>}
           sub="Each module is built on shared engines, so new industries plug in without rebuilding the platform." />
         <div className="mb-8 flex flex-wrap justify-center gap-2">
@@ -53,6 +54,7 @@ export function Modules({ live, onOpen }: { live: LiveData; onOpen: Open }) {
               className={`rounded-full border border-neutral-500/50 px-5 py-2 text-sm ${area === a ? 'bg-neutral-500 text-[#ffffff]' : ''}`}>{a}</button>
           ))}
         </div>
+        </>)}
         <div className={area === 'All' ? 'grid gap-6 lg:grid-cols-3' : 'mx-auto grid max-w-md gap-6'}>
           {cards.filter(c => area === 'All' || c.tag === area).map((c, i) => (
             <Reveal key={c.title} delay={i * 120}>
@@ -136,7 +138,7 @@ export function About() {
     <section id="about" className="scroll-mt-20 bg-white px-5 py-24 md:px-8">
       <div className="mx-auto max-w-6xl">
         <Heading eyebrow="About" title={<>Built on <span className="tm-gradient-text">real data</span></>}
-          sub="TerraMind is a portfolio project that brings maps, satellite pictures, weather, product photos and documents together in one place." />
+          sub="KSHITVA is a portfolio project that brings maps, satellite pictures, weather, product photos and documents together in one place." />
         <div className="mb-12 grid grid-cols-2 gap-4 md:grid-cols-4">
           {[
             { v: 18099, d: 0, s: '', l: 'places mapped' },
@@ -164,7 +166,7 @@ export function Cta({ onOpen }: { onOpen: Open }) {
       <Reveal className="relative mx-auto max-w-3xl">
         <h2 className="tm-display text-4xl text-white md:text-6xl">Turn Geographic Data <span className="tm-gradient-text">Into Intelligence.</span></h2>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <button onClick={() => onOpen('overview')} className="tm-btn-primary flex items-center gap-2 px-7 py-3.5 text-sm">Explore TerraMind <ArrowRight size={16} /></button>
+          <button onClick={() => onOpen('overview')} className="tm-btn-primary flex items-center gap-2 px-7 py-3.5 text-sm">Explore KSHITVA <ArrowRight size={16} /></button>
         </div>
       </Reveal>
     </section>
@@ -177,7 +179,7 @@ export function Footer({ onNavigate }: { onNavigate: (id: string) => void }) {
     <footer className="bg-[#080e1a] px-5 py-12 text-slate-400 md:px-8">
       <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-3">
         <div>
-          <div className="tm-display text-2xl text-white">TerraMind</div>
+          <div className="tm-display text-2xl text-white">KSHITVA</div>
           <p className="mt-2 max-w-xs text-sm">Geospatial, satellite, vision and document intelligence for Bengaluru, Karnataka.</p>
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">

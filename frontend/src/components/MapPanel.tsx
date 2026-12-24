@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Feature, FeatureCollection, Point } from 'geojson'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { Crosshair, Flame, List, Loader2, MapPin, Maximize, Navigation, RotateCcw, Search, X } from 'lucide-react'
+import { Crosshair, List, Loader2, Maximize, Navigation, RotateCcw, Search, X } from 'lucide-react'
 import { fetchNearbyAmenities } from '../api'
 import {
   AMENITY_COLOURS, AMENITY_TYPES, DEFAULT_CENTER, FALLBACK_COLOUR, colourOf, type MapState,
@@ -22,10 +22,6 @@ const OSM_STYLE: maplibregl.StyleSpecification = {
   layers: [{ id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-brightness-max': 0.6, 'raster-saturation': -0.5 } }],
 }
 const BASEMAP_KEY = 'tm:basemap'
-const STOP_WORDS = new Set([
-  'hospital', 'hospitals', 'school', 'schools', 'bank', 'restaurant', 'road', 'main', 'cross', 'stage',
-  'layout', 'nagar', 'near', 'with', 'from', 'private', 'limited', 'centre', 'center', 'branch', 'bangalore', 'bengaluru',
-])
 const BASIC_CAP = 100 // backend `limit` — counts at the cap are shown as "100+"
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
@@ -47,22 +43,39 @@ function distanceM([lng1, lat1]: Coord, [lng2, lat2]: Coord) {
   return 2 * R * Math.asin(Math.sqrt(a))
 }
 
-function labelNode(name: string, kind: string) {
+type Info = Record<string, unknown>
+
+function labelNode(name: string, kind: string, info: Info = {}) {
   const node = document.createElement('div')
-  const title = document.createElement('div')
-  title.textContent = name || 'Unnamed'
-  title.style.cssText = 'font-weight:600;color:#f8fafc;font-size:13px'
-  const sub = document.createElement('div')
-  sub.textContent = kind.replace(/_/g, ' ')
-  sub.style.cssText = 'color:#94a3b8;text-transform:capitalize;margin-top:1px'
-  node.append(title, sub)
+  const add = (text: string, css: string) => {
+    const el = document.createElement('div')
+    el.textContent = text
+    el.style.cssText = css
+    node.append(el)
+  }
+  const get = (k: string) => (info[k] == null || info[k] === 'null' ? '' : String(info[k]))
+  add(name || 'Unnamed', 'font-weight:600;color:#f8fafc;font-size:13px')
+  add(kind.replace(/_/g, ' '), 'color:#94a3b8;text-transform:capitalize;margin-top:1px')
+  const metres = Number(get('distance_m'))
+  const rows: [string, string][] = [
+    ['Distance', get('distance_m') ? (metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1)} km`) : ''],
+    ['Address', [get('addr:street'), get('addr:city')].filter(Boolean).join(', ')],
+    ['Run by', get('operator')],
+    ['Hours', get('opening_hours')],
+    ['Phone', get('phone')],
+    ['Website', get('website')],
+    ['Location', get('lat') && get('lon') ? `${Number(get('lat')).toFixed(5)}, ${Number(get('lon')).toFixed(5)}` : ''],
+  ]
+  rows.forEach(([label, value]) => {
+    if (value) add(`${label}: ${value}`, 'color:#e2e8f0;margin-top:4px;word-break:break-word')
+  })
   return node
 }
 
 /** One persistent popup at a time (the old code stacked a new one on every click). */
-function openPopup(map: maplibregl.Map, ref: { current: maplibregl.Popup | null }, c: Coord, name: string, kind: string) {
+function openPopup(map: maplibregl.Map, ref: { current: maplibregl.Popup | null }, c: Coord, name: string, kind: string, info?: Info) {
   ref.current?.remove()
-  ref.current = new maplibregl.Popup({ offset: 12, maxWidth: '260px' }).setLngLat(c).setDOMContent(labelNode(name, kind)).addTo(map)
+  ref.current = new maplibregl.Popup({ offset: 12, maxWidth: '260px' }).setLngLat(c).setDOMContent(labelNode(name, kind, info)).addTo(map)
 }
 
 const same = (a: Coord | null, b: Coord) => !!a && a[0] === b[0] && a[1] === b[1]
@@ -83,7 +96,7 @@ export function MapPanel({ state, onChange, basicTypes }: {
 
   const [styleVer, setStyleVer] = useState(0)
   const [basemapNote, setBasemapNote] = useState('')
-  const [mode, setMode] = useState<'points' | 'heat'>('points')
+  const [mode] = useState<'points' | 'heat'>('points')
   const [all, setAll] = useState<Feat[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -125,16 +138,6 @@ export function MapPanel({ state, onChange, basicTypes }: {
       : (a, b) => a.d - b.d)
     return rows.slice(0, 150)
   }, [filtered, state.center, sortBy])
-
-  // "classify on name": most common words in the loaded names become one-click filters
-  const keywords = useMemo(() => {
-    const m = new Map<string, number>()
-    all.forEach(f => {
-      const toks = new Set((f.properties.name ?? '').toLowerCase().match(/[a-z]{4,}/g) ?? [])
-      toks.forEach(t => { if (!STOP_WORDS.has(t)) m.set(t, (m.get(t) ?? 0) + 1) })
-    })
-    return [...m.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 14)
-  }, [all])
 
   const basicList = useMemo(
     () => [...new Set([...AMENITY_TYPES, ...(basicTypes ?? [])])].slice(0, 10),
@@ -229,7 +232,7 @@ export function MapPanel({ state, onChange, basicTypes }: {
       if (!f) return
       const c = (f.geometry as Point).coordinates as Coord
       tipRef.current?.remove(); tipRef.current = null
-      openPopup(map, popupRef, c, String(f.properties?.name || ''), String(f.properties?.kind ?? ''))
+      openPopup(map, popupRef, c, String(f.properties?.name || ''), String(f.properties?.kind ?? ''), f.properties ?? {})
       setActive(c)
     })
     map.on('click', e => {
@@ -239,21 +242,8 @@ export function MapPanel({ state, onChange, basicTypes }: {
       setActive(null); setPlace(null)
       onChangeRef.current({ center: [e.lngLat.lng, e.lngLat.lat] })
     })
-    // hover: pointer cursor + lightweight name tooltip
-    map.on('mouseenter', 'points', e => {
-      map.getCanvas().style.cursor = 'pointer'
-      const f = e.features?.[0]
-      if (!f) return
-      tipRef.current?.remove()
-      tipRef.current = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: 'tm-tip' })
-        .setLngLat((f.geometry as Point).coordinates as Coord)
-        .setDOMContent(labelNode(String(f.properties?.name || ''), String(f.properties?.kind ?? '')))
-        .addTo(map)
-    })
-    map.on('mouseleave', 'points', () => {
-      map.getCanvas().style.cursor = 'crosshair'
-      tipRef.current?.remove(); tipRef.current = null
-    })
+    map.on('mouseenter', 'points', () => (map.getCanvas().style.cursor = 'pointer'))
+    map.on('mouseleave', 'points', () => (map.getCanvas().style.cursor = 'crosshair'))
     map.on('mouseenter', 'clusters', () => (map.getCanvas().style.cursor = 'pointer'))
     map.on('mouseleave', 'clusters', () => (map.getCanvas().style.cursor = 'crosshair'))
     map.getCanvas().style.cursor = 'crosshair'
@@ -386,7 +376,7 @@ export function MapPanel({ state, onChange, basicTypes }: {
     if (!map) return
     const c = f.geometry.coordinates as Coord
     map.flyTo({ center: c, zoom: Math.max(map.getZoom(), 15), duration: 700 })
-    openPopup(map, popupRef, c, f.properties.name ?? '', f.properties.kind)
+    openPopup(map, popupRef, c, f.properties.name ?? '', f.properties.kind, f.properties)
     setActive(c)
   }
 
@@ -423,14 +413,6 @@ export function MapPanel({ state, onChange, basicTypes }: {
           </div>
 
           <div className="ml-auto flex items-center gap-2">
-            <div className="flex rounded-lg overflow-hidden border border-edge text-xs">
-              {([['points', MapPin, 'Points'], ['heat', Flame, 'Heat']] as const).map(([id, Icon, label]) => (
-                <button key={id} onClick={() => setMode(id)}
-                  className={`px-2.5 py-1.5 flex items-center gap-1 transition ${mode === id ? 'bg-indigo-500/25 text-white' : 'text-slate-300 hover:text-white'}`}>
-                  <Icon size={13} /> {label}
-                </button>
-              ))}
-            </div>
             <div className="flex gap-0.5 text-slate-300">
               <button title="Fit to results" onClick={fitResults} className="p-1.5 rounded-lg hover:bg-slate-800 hover:text-white"><Maximize size={15} /></button>
               <button title="Reset" onClick={reset} className="p-1.5 rounded-lg hover:bg-slate-800 hover:text-white"><RotateCcw size={15} /></button>
@@ -479,22 +461,6 @@ export function MapPanel({ state, onChange, basicTypes }: {
           </div>
         </div>
 
-        {/* row 3 — name groups */}
-        {keywords.length > 0 && (
-          <div className="flex items-center gap-1.5 text-xs overflow-x-auto no-scrollbar whitespace-nowrap">
-            <span className="text-slate-400 mr-1 shrink-0">Name groups</span>
-            {[['', all.length] as [string, number], ...keywords].map(([w, n]) => {
-              const on = w === '' ? search === '' : search.toLowerCase() === w
-              return (
-                <button key={w || 'all'} onClick={() => setSearch(w === '' || on ? '' : w)}
-                  className={`shrink-0 rounded-full border px-2.5 py-1 capitalize transition ${
-                    on ? 'border-indigo-400 bg-indigo-500/25 text-white' : 'border-edge text-slate-300 hover:text-white hover:border-slate-500'}`}>
-                  {w === '' ? 'All' : w} <span className="text-slate-400 tabular-nums ml-0.5">{n}</span>
-                </button>
-              )
-            })}
-          </div>
-        )}
       </div>
 
       <div className="flex flex-1 min-h-0">

@@ -5,6 +5,7 @@ import { Hero } from './Hero'
 import { Workspace, type WsTab } from './Workspace'
 import { About, Cta, DocIntel, Footer, HowItWorks, Modules } from './Sections'
 import { Heading } from './ui'
+import { ManufacturingPanel } from '../components/ManufacturingPanel'
 import { useLiveData } from './liveData'
 import type { AskRequest } from '../components/AgentChat'
 
@@ -12,6 +13,21 @@ export type Theme = 'dark' | 'light'
 const THEME_KEY = 'terramind.theme'
 const readTheme = (): Theme => {
   try { return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark' } catch { return 'dark' }
+}
+
+const SCREENS = [
+  ['workspace', 'Workspace', 'Live dashboard, map and chat'],
+  ['agriculture', 'Agriculture', 'Crop insights and farmer schemes'],
+  ['urban', 'Urban', 'Hospitals, schools and more on the map'],
+  ['manufacturing', 'Manufacturing', 'Check a product photo'],
+  ['documents', 'Documents', 'Upload files and ask about them'],
+  ['about', 'About', 'How it works'],
+]
+/** Older section names used by the footer and hero buttons. */
+const ALIASES: Record<string, string> = { platform: 'workspace', solutions: 'home', 'how-it-works': 'about', top: 'home' }
+const readScreen = () => {
+  const name = window.location.hash.replace('#/', '')
+  return SCREENS.some(s => s[0] === name) ? name : 'home'
 }
 
 export default function Landing() {
@@ -36,36 +52,78 @@ export default function Landing() {
     return () => el.removeEventListener('scroll', onScroll)
   }, [])
 
+  const [screen, setScreen] = useState(readScreen)
+  useEffect(() => {
+    const onHash = () => {
+      const next = readScreen()
+      // a question already sent must not be sent again when the chat is reopened
+      if (next !== 'workspace') setAsk(null)
+      if (next === 'urban') setTab('map')
+      if (next === 'agriculture') setTab('overview')
+      setScreen(next)
+    }
+    onHash()
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  useEffect(() => { root.current?.scrollTo({ top: 0 }) }, [screen])
+
   const navigate = (id: string) => {
-    if (id === 'top') { root.current?.scrollTo({ top: 0, behavior: 'smooth' }); return }
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const name = ALIASES[id] ?? id
+    window.location.hash = name === 'home' ? '' : `/${name}`
   }
 
-  // Everything happens on this one page: open a workspace tab (optionally asking the agent) and scroll to it.
   const open = (t: WsTab, q?: string) => {
     if (q) { setAsk({ id: Date.now(), q }); setTab('agent') } else setTab(t)
-    setTimeout(() => navigate('workspace'), 40)
+    navigate('workspace')
   }
+
+  const workspace = (focus?: 'agriculture' | 'urban') => (
+    <section className="bg-gradient-to-b from-[#14243a] to-[#0b1220] px-3 pb-12 pt-24 md:px-8">
+      <div className="mx-auto max-w-7xl">
+        <Workspace key={focus ?? 'all'} focus={focus} live={live} tab={tab} setTab={setTab} ask={ask} onAsk={q => open('agent', q)} theme={theme} onToggleTheme={toggleTheme} />
+      </div>
+    </section>
+  )
+  const module = (area: string) => <div className="pt-16"><Modules key={area} only={area} live={live} onOpen={open} /></div>
 
   return (
     <div ref={root} className="tm-landing" data-theme={theme}>
-      <Nav solid={solid} onNavigate={navigate} theme={theme} onToggleTheme={toggleTheme} />
-      <Hero live={live} onOpen={open} onNavigate={navigate} />
-
-      <section id="platform" className="scroll-mt-16 bg-gradient-to-b from-[#14243a] to-[#0b1220] px-3 pb-24 pt-8 md:px-8">
-        <div className="mx-auto max-w-7xl">
-          <Heading dark eyebrow="Platform" title={<>The live <span className="tm-gradient-text">workspace</span></>}
-            sub="This is the running application, not a mockup. Switch tabs, query the map, ask the agent." />
-          <Workspace live={live} tab={tab} setTab={setTab} ask={ask} onAsk={q => open('agent', q)} theme={theme} onToggleTheme={toggleTheme} />
+      <Nav solid={solid || screen !== 'home'} onNavigate={navigate} theme={theme} onToggleTheme={toggleTheme} />
+      {screen === 'home' && (
+        <>
+          <Hero live={live} onOpen={open} onNavigate={navigate} />
+          <div className="px-5 pb-20 md:px-8">
+            <Heading eyebrow="Features" title={<>Choose a <span className="tm-gradient-text">screen</span></>} />
+            <div className="mx-auto grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {SCREENS.map(([id, label, text]) => (
+                <button key={id} onClick={() => navigate(id)} className="rounded-2xl border border-neutral-500/40 p-6 text-left">
+                  <span className="block text-lg font-semibold">{label}</span>
+                  <span className="mt-1 block text-sm text-neutral-500">{text}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+      {screen === 'workspace' && workspace()}
+      {screen === 'agriculture' && <>{module('Agriculture')}{workspace('agriculture')}</>}
+      {screen === 'urban' && <>{module('Urban')}{workspace('urban')}</>}
+      {screen === 'manufacturing' && (
+        <>
+          {module('Manufacturing')}
+          <div className="mx-auto max-w-5xl px-5 pb-16"><ManufacturingPanel /></div>
+        </>
+      )}
+      {screen === 'documents' && <div className="pt-16"><DocIntel onOpen={open} /></div>}
+      {screen === 'about' && (
+        <div className="pt-16">
+          <HowItWorks />
+          <About />
+          <Cta onOpen={open} />
+          <Footer onNavigate={navigate} />
         </div>
-      </section>
-
-      <Modules live={live} onOpen={open} />
-      <DocIntel onOpen={open} />
-      <HowItWorks />
-      <About />
-      <Cta onOpen={open} />
-      <Footer onNavigate={navigate} />
+      )}
     </div>
   )
 }
