@@ -3,7 +3,20 @@ name: Monthly satellite update
 on:
   schedule:
     - cron: "0 3 5 * *"   # 5th of every month, 03:00 UTC
-  workflow_dispatch: {}    # lets you run it by hand from the Actions tab
+  workflow_dispatch:       # lets you run it by hand from the Actions tab
+    inputs:
+      date:
+        description: "Use the scene of this day (YYYY-MM-DD). Leave empty for the newest scene."
+        required: false
+        default: ""
+      save_in_history:
+        description: "Save into history and keep the current latest (for older months)"
+        type: boolean
+        default: false
+      force:
+        description: "Process again even if this scene was already done"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -35,7 +48,15 @@ jobs:
         env:
           CDSE_USERNAME: ${{ secrets.CDSE_USERNAME }}
           CDSE_PASSWORD: ${{ secrets.CDSE_PASSWORD }}
-        run: python scripts/update_ndvi.py
+          IN_DATE: ${{ inputs.date }}
+          IN_HISTORY: ${{ inputs.save_in_history }}
+          IN_FORCE: ${{ inputs.force }}
+        run: |
+          args=""
+          if [ -n "$IN_DATE" ]; then args="$args --date $IN_DATE"; fi
+          if [ "$IN_HISTORY" = "true" ]; then args="$args --history"; fi
+          if [ "$IN_FORCE" = "true" ]; then args="$args --force"; fi
+          python scripts/update_ndvi.py $args
 
       - name: Commit new numbers
         run: |

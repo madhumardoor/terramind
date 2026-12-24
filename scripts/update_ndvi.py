@@ -8,7 +8,14 @@ What it does
   5. Saves the small *_NDVI_stats.json into backend/seed_data/processed/satellite.
      Older stats files move to a history/ folder, so the API's "latest" is always the newest month.
 
+Correct processing (v2): Sentinel-2 scenes from processing baseline 04.00 onwards (the N04xx / N05xx
+part of the name) store reflectance with a +1000 offset, so 1000 is subtracted before NDVI. Empty
+border pixels (value 0 in a band) and almost-black pixels are left out, so partial-swath scenes and
+water do not skew the numbers.
+
 Run it by hand:  python scripts/update_ndvi.py --dry-run
+Re-do one day:   python scripts/update_ndvi.py --date 2026-12-23 --force
+Backfill a month: python scripts/update_ndvi.py --date 2026-11-26 --history
 Never put the login in this file or in chat. It lives in GitHub Secrets.
 """
 from __future__ import annotations
@@ -75,6 +82,20 @@ def search(days: int) -> list[dict]:
     return r.json().get("value", [])
 
 
+def search_day(day: str) -> list[dict]:
+    start = datetime.strptime(day, "%Y-%m-%d")
+    end = start + timedelta(days=1)
+    flt = (
+        "Collection/Name eq 'SENTINEL-2' "
+        f"and contains(Name,'MSIL2A') and contains(Name,'{TILE}') "
+        f"and ContentDate/Start ge {start:%Y-%m-%dT00:00:00.000Z} "
+        f"and ContentDate/Start lt {end:%Y-%m-%dT00:00:00.000Z}"
+    )
+    r = requests.get(CATALOGUE, params={"$filter": flt, "$expand": "Attributes", "$top": "20"}, timeout=120)
+    r.raise_for_status()
+    return r.json().get("value", [])
+
+
 def pick(products: list[dict], good: float = 30.0, ok: float = 60.0) -> dict | None:
     """Newest scene with little cloud; if none, the clearest one that is still usable."""
     scored = [(p, cloud_cover(p)) for p in products]
@@ -124,27 +145,68 @@ def acquired_date(name: str) -> str:
     return f"{m.group(1)}-{m.group(2)}-{m.group(3)}" if m else ""
 
 
-def process(safe: Path, out_dir: Path) -> Path:
+def reflectance_offset(name: str) -> int:
+    """Processing baseline 04.00 and later (N0400+) add 1000 to every value."""
+    m = re.search(r"_N(\d{4})_", name)
+    return 1000 if m and int(m.group(1)) >= 400 else 0
+
+
+def process(safe: Path, out_dir: Path, name: str) -> Path:
     sys.path.insert(0, str(ROOT / "backend"))
     os.environ.setdefault("GEMINI_API_KEY", "not-used-by-this-script")
-    from app.engines.geospatial.satellite_processor import SatelliteProcessor  # noqa: E402
+    import numpy as np
+    import rasterio
+    from rasterio.enums import Resampling
+    from app.engines.geospatial.satellite_processor import SENTINEL2_SCALE, SatelliteProcessor  # noqa: E402
 
-    result = SatelliteProcessor().process_safe_folder(safe, output_dir=out_dir)
+    offset = reflectance_offset(name)
+    log(f"Reflectance offset applied: {offset}")
+
+    class CorrectedProcessor(SatelliteProcessor):
+        """Same NDVI code, plus the offset and a mask for empty or almost-black pixels."""
+
+        def __init__(self) -> None:
+            self.empty = None
+
+        def load_band(self, band_path, target_shape=None):
+            with rasterio.open(band_path) as src:
+                profile = src.profile.copy()
+                if target_shape and (src.height, src.width) != target_shape:
+                    raw = src.read(1, out_shape=target_shape, resampling=Resampling.bilinear)
+                else:
+                    raw = src.read(1)
+            empty = raw == 0
+            self.empty = empty if self.empty is None else (self.empty | empty)
+            data = (raw.astype(np.float32) - offset) / SENTINEL2_SCALE
+            return np.clip(data, 0.0, 1.0), profile
+
+        def calculate_ndvi(self, red_array, nir_array):
+            ndvi = super().calculate_ndvi(red_array, nir_array)
+            ndvi[self.empty | ((red_array + nir_array) < 0.02)] = 0.0
+            return ndvi
+
+    result = CorrectedProcessor().process_safe_folder(safe, output_dir=out_dir)
     return Path(result["stats_path"])
 
 
-def install(stats: Path, product: dict) -> Path:
+def install(stats: Path, product: dict, latest: bool = True) -> Path:
     SAT_DIR.mkdir(parents=True, exist_ok=True)
     history = SAT_DIR / "history"
     history.mkdir(exist_ok=True)
-    for old in SAT_DIR.glob("*_NDVI_stats.json"):
-        shutil.move(str(old), history / old.name)
     data = json.loads(stats.read_text())
     name = product["Name"].replace(".SAFE", "")
     data["acquired"] = acquired_date(name)
     data["cloud_cover_pct"] = cloud_cover(product)
     data["source_product"] = name
-    target = SAT_DIR / stats.name
+    data["method"] = "v2: offset-corrected, empty pixels masked"
+    if latest:
+        for old in SAT_DIR.glob("*_NDVI_stats.json"):
+            if old.name != stats.name:
+                os.replace(old, history / old.name)
+        (history / stats.name).unlink(missing_ok=True)
+        target = SAT_DIR / stats.name
+    else:
+        target = history / stats.name
     target.write_text(json.dumps(data, indent=2))
     return target
 
@@ -153,18 +215,28 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=40, help="how far back to look")
     ap.add_argument("--dry-run", action="store_true", help="only show which scene would be used")
+    ap.add_argument("--date", help="use the scene of this day (YYYY-MM-DD) instead of the newest")
+    ap.add_argument("--history", action="store_true", help="save into history/ and keep the current latest")
+    ap.add_argument("--force", action="store_true", help="process again even if already done")
     args = ap.parse_args()
 
-    products = search(args.days)
-    log(f"Found {len(products)} Sentinel-2 L2A scenes for {TILE} in the last {args.days} days.")
-    chosen = pick(products)
+    if args.date:
+        products = search_day(args.date)
+        log(f"Found {len(products)} scenes for {TILE} on {args.date}.")
+        rated = [(p, cloud_cover(p)) for p in products if cloud_cover(p) is not None]
+        chosen = min(rated, key=lambda x: x[1])[0] if rated else None
+    else:
+        products = search(args.days)
+        log(f"Found {len(products)} Sentinel-2 L2A scenes for {TILE} in the last {args.days} days.")
+        chosen = pick(products)
     if not chosen:
         log("No usable scene (all too cloudy or none yet). Keeping the current numbers.")
         return
     name = chosen["Name"].replace(".SAFE", "")
     log(f"Chosen: {name} (cloud cover {cloud_cover(chosen)}%)")
 
-    if any(SAT_DIR.glob(f"{name}_NDVI_stats.json")) or any((SAT_DIR / "history").glob(f"{name}_NDVI_stats.json")):
+    done = any(SAT_DIR.glob(f"{name}_NDVI_stats.json")) or any((SAT_DIR / "history").glob(f"{name}_NDVI_stats.json"))
+    if done and not args.force:
         log("This scene is already processed. Nothing to do.")
         return
     if args.dry_run:
@@ -180,8 +252,8 @@ def main() -> None:
         safe = extract_bands(zip_path, tmp_path / "scene")
         zip_path.unlink()
         log("Computing NDVI...")
-        stats = process(safe, tmp_path / "out")
-        target = install(stats, chosen)
+        stats = process(safe, tmp_path / "out", name)
+        target = install(stats, chosen, latest=not args.history)
     log(f"Saved {target.relative_to(ROOT)}")
 
 
