@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "lucide-react": "^1.84.0",
     "maplibre-gl": "^6.20.0",
     "react": "^19.3.1",
