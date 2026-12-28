@@ -1,7 +1,7 @@
 {
-  "acquired": "2026-12-23",
-  "cloud_cover_pct": 0.04752,
-  "source_product": "S2C_MSIL2A_20261223T051231_N0513_R019_T43PGR_20261223T081340",
+  "acquired": "2026-12-26",
+  "cloud_cover_pct": 16.036251,
+  "source_product": "S2C_MSIL2A_20261226T052231_N0513_R062_T43PGR_20261226T101705",
   "image": "/satellite/ndvi.png",
   "bounds": {
     "W": 76.8472,
@@ -10,9 +10,9 @@
     "N": 14.4655
   },
   "shares": {
-    "dense": 7.93,
-    "moderate": 68.55,
-    "sparse": 23.13,
-    "none": 0.38
+    "dense": 2.78,
+    "moderate": 58.5,
+    "sparse": 38.58,
+    "none": 0.14
   }
 }
