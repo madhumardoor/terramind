@@ -5,6 +5,33 @@ Format follows Keep a Changelog: https://keepachangelog.com
 
 ---
 
+## [1.0.0] - 2026-12-28 - Monthly satellite update, map layers, Kshitva design
+
+### Added
+- Monthly satellite update on GitHub Actions (`scripts/update_ndvi.py`): finds the newest Sentinel-2 scene of tile T43PGR with 10 percent cloud or less, downloads only the red and near-infrared 10 m bands, computes NDVI and saves the result. It can also be started by hand to redo one day or save an older month into history
+- Colour vegetation map picture (`frontend/public/satellite/ndvi.png`) and its info file (`ndvi.json`), redrawn each month
+- Vegetation and rivers map on the Agriculture page that reads its date, cloud cover and legend from `ndvi.json`
+- Month-by-month history in a PostgreSQL table (`ndvi_monthly`, hosted on Supabase) and a weekly keep-alive job that stops the free database from pausing
+- Map buttons for Clinics, Colleges, Universities and Lakes next to Hospitals, Schools, Banks and Restaurants
+- Education, health and water GeoPackage files (government datasets) in `backend/seed_data/raw`
+- Kshitva design: black and white theme with dark and light modes, assistant panel docked on the right, language picker, full-screen chat
+- README rewritten with diagrams of the data flow and the monthly update
+
+### Changed
+- Satellite NDVI now removes the +1000 offset carried by Sentinel-2 files from processing baseline 04.00, and leaves out empty and almost-black pixels. Earlier results were too low, for example the 26 November mean of 0.07 became 0.09 on the same scene
+- Scenes above 10 percent cloud no longer become the current result
+- Chat scrolls only its own message list, so the typing box stays in view
+
+### Removed
+- The Python virtual environment (`backend/venv2`) from git, and one-off patch scripts and stale progress notes
+
+### Data
+- 23 November 2026 (0.0006 percent cloud): mean NDVI 0.371
+- 23 December 2026 (0.05 percent cloud): mean NDVI 0.321, 100,837,244 pixels
+- 26 November 2026 (93 percent cloud) and 26 December 2026 (16 percent cloud) are kept in history with their cloud figures and are not used as the current result
+
+---
+
 ## [0.10.0] - 2026-12-17 - Live demo, chat memory, Gemini inspection
 
 ### Added

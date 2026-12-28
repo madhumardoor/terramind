@@ -116,6 +116,12 @@ sequenceDiagram
 | `assess_crop_risk` | Crop risk from LOW to CRITICAL, from vegetation, rain, temperature and humidity | Values passed in |
 | `assess_urban_accessibility` | Access to healthcare, education, banking and food within 5 km of a spot | OpenStreetMap data |
 
+### Place data
+
+The map, the Overview chart and the assistant read one places file (`backend/seed_data/raw/osm/osm_amenities_bengaluru_20261125.json`, a 25 November 2026 snapshot). It holds 18,099 places of 18 kinds, for example 7,940 schools, 3,216 restaurants, 1,574 hospitals, 1,415 banks, 1,356 lakes, 1,290 clinics and 1,144 colleges.
+
+Three GeoPackage files in `backend/seed_data/raw` hold the government datasets behind the education, health and water categories: `education_processed.gpkg` (9,672 points in 8 layers), `health_processed.gpkg` (about 2,700 facility points, some outside Bengaluru) and `water_processed.gpkg` (1,356 lake and tank outlines). They are kept as source data and the application does not read them directly. Their licence terms are not checked in this repository, see `DATA_SOURCES.md`.
+
 ### How each kind of data is processed
 
 | Data | Steps | What you see |
@@ -179,7 +185,7 @@ The site is one scrolling page, from top to bottom:
 The live workspace has four tabs:
 
 - **Overview:** stat cards for vegetation, temperature, places and datasets, the land-cover chart, the weather panel and the amenity chart. Click a card or a bar for details or to jump to the map.
-- **Map:** the city with amenity markers and radius search.
+- **Map:** the city with amenity markers and radius search. Buttons for Hospitals, Clinics, Schools, Colleges, Universities, Lakes, Banks and Restaurants. "All" still means the original four (hospitals, schools, banks, restaurants), so the server is not asked for everything at once. Lakes are shown as points.
 - **Manufacturing:** upload a product photo for a visual check.
 - **Data:** the catalogue of datasets the platform holds.
 - **Kshitva AI:** a chat panel docked on the right. It stays in view while you scroll, keeps its conversation if you refresh, can go full screen, and answers in the language you pick.
@@ -450,6 +456,7 @@ Verified on Bengaluru, Karnataka, India:
 | OSM amenities fetched | 6,253 features |
 | Hospitals within 5 km of the city centre | 205 |
 | NASA POWER weather | 30 days, 7 parameters |
+| Places in the places file | 18,099 (18 kinds) |
 | Sentinel-2 pixels processed (23 December 2026) | 100,837,244 |
 | Mean NDVI, 23 November 2026 | 0.37 (71.8% moderate, 12.9% dense, 14.9% sparse) |
 | Mean NDVI, 23 December 2026 | 0.32 (68.6% moderate, 7.9% dense, 23.1% sparse) |
@@ -474,11 +481,14 @@ The tests cover the OpenStreetMap and NASA POWER connectors, the ingestion API, 
 - The assistant depends on Gemini. When Gemini is busy it says so and asks you to try again.
 - Uploaded documents are searched by matching words, not by meaning, and scanned pages with no text cannot be read.
 - Product inspection is a visual opinion, not a certified quality check.
+- Lakes are shown as points. Their outlines are in the water file but not drawn.
 - Satellite vegetation figures and the vegetation map refresh once a month, not live. There is no cloud mask yet, so only scenes with 10 percent cloud or less are used, and a month with no clear scene keeps the previous result. Places come from an OpenStreetMap snapshot (25 November 2026). Weather for the assistant is requested live from NASA POWER.
 
 ---
 
 ## Development status
+
+**Version 1.0 (28 December 2026).** The project is finished as a portfolio prototype. The only part that keeps running is the monthly satellite update. See `CHANGELOG.md` for the history.
 
 | Phase | Description | Status |
 |---|---|---|

@@ -193,3 +193,58 @@ about Maharashtra schools - a hallucination of geographic scope.
 **Lesson:** Tool design is as important as model selection in agentic systems.
 The fix was in the tool, not the LLM.
 
+---
+
+## ADR-013: Monthly satellite update runs on GitHub Actions
+
+**Decision:** A scheduled GitHub Actions job (5th of each month) downloads the newest
+Sentinel-2 scene, computes NDVI and commits the small result files to `main`.
+
+**Reasons:**
+- A scene is about 1 GB and needs more memory than the 512 MB free server has
+- Actions runners are free for public repositories and have the memory and disk
+- Committing the result files to `main` redeploys the server and site with no extra step
+- Only the red and near-infrared bands are kept, so the repository stays small
+
+**Consequences:** the free Copernicus login lives in GitHub secrets. The whole 1 GB product
+is downloaded each time, because downloading single bands could not be verified.
+
+---
+
+## ADR-014: Cloud limit of 10 percent and corrected reflectance
+
+**Decision:** Only scenes with 10 percent cloud or less become the current result, and the
++1000 offset of Sentinel-2 baseline 04.00 and later is removed before NDVI.
+
+**Context:** the first processed scene (26 November 2026) was 93 percent cloud and covered only
+half of the tile, and the NDVI code ignored the offset, so numbers were too low and not
+comparable between months. A 16 percent cloud scene (26 December, mean 0.26) also read about 0.06 lower than the nearly clear scene three days earlier (23 December, mean 0.32).
+
+**Consequences:** some months may keep the previous result when no clear scene exists. A
+cloud mask using the scene classification band would be the next improvement.
+
+---
+
+## ADR-015: Satellite history in PostgreSQL, website reads files
+
+**Decision:** Every processed month is also written to a PostgreSQL table (`ndvi_monthly`,
+free Supabase project), while the website and API keep reading the JSON files in the repository.
+
+**Reasons:**
+- The files are small, versioned by git and need no database to run the site
+- The table gives a queryable history for comparison and a future trend chart
+- A database on a personal computer cannot be reached by GitHub Actions or Render
+
+**Consequences:** the free database pauses after a week without activity, so a weekly
+keep-alive job touches it.
+
+---
+
+## ADR-016: "All" on the map stays at four types
+
+**Decision:** The map has buttons for eight kinds of place (hospitals, clinics, schools,
+colleges, universities, lakes, banks, restaurants), but "All" selects only the original four.
+
+**Reason:** each button is one request, and every request loads the whole places file on a
+512 MB server. Eight at once on every page load was a risk for no clear gain.
+

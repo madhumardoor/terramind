@@ -179,3 +179,58 @@ All endpoints follow REST conventions:
 ## Data Flow
 
 ### Ingestion flow
+```
+Overpass / NASA POWER -> connector (retry, validate) -> data/raw + JSON metadata record
+```
+
+### Question flow
+```
+Browser -> POST /agent/query -> load chat memory (Redis) -> agent picks tools
+        -> tools read processed data (NDVI stats, places, reports) -> answer -> save memory
+```
+
+### Monthly satellite flow
+```
+GitHub Actions (5th of each month)
+  -> Copernicus catalogue: newest scene, 10 percent cloud or less
+  -> download, keep B04 and B08 at 10 m
+  -> remove +1000 offset, mask empty pixels, compute NDVI
+  -> write stats JSON (current) and move the old one to history/
+  -> draw frontend/public/satellite/ndvi.png and ndvi.json
+  -> upsert the month into PostgreSQL (ndvi_monthly)
+  -> commit to main -> Render and Vercel redeploy
+```
+
+---
+
+## Automation
+
+**Location:** `scripts/update_ndvi.py`, `.github/workflows/`
+
+- `monthly-satellite.yml`: the monthly job above. It can also be run by hand with a chosen day, to save an older month into history, or to process a scene again
+- `keep-database-alive.yml`: every Monday it touches the free PostgreSQL database so it does not pause
+- Secrets: `CDSE_USERNAME`, `CDSE_PASSWORD` (Copernicus login) and `DATABASE_URL` (history database)
+
+---
+
+## Data layers in the repository
+
+- `backend/seed_data/raw/osm`: the places file the map and the agent read
+- `backend/seed_data/raw/*.gpkg`: education, health and water GeoPackage datasets, kept as source data
+- `backend/seed_data/processed/satellite`: the current NDVI result, with older months in `history/`
+- `backend/seed_data/processed/rag_index`: the built-in report index
+- `backend/seed_data/metadata`: weather snapshots
+- `frontend/public/satellite`: the colour map picture and the info file the map page reads
+
+At server start, `core/seed.py` copies the seed files into the data folders if they are missing.
+
+---
+
+## Deployment
+
+- Frontend: Vercel, built from `main`
+- Backend: Render free tier (512 MB), built from `main`, so the heavy machine-learning libraries are not installed
+- Chat memory: Redis on Render
+- Satellite history: PostgreSQL on Supabase (free)
+- Docker files exist but the container build is not finished
+

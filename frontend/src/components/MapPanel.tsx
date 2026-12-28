@@ -5,7 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { Crosshair, List, Loader2, Maximize, Navigation, RotateCcw, Search, X } from 'lucide-react'
 import { fetchNearbyAmenities } from '../api'
 import {
-  AMENITY_COLOURS, AMENITY_TYPES, DEFAULT_CENTER, FALLBACK_COLOUR, colourOf, type MapState,
+  AMENITY_COLOURS, AMENITY_LABELS, AMENITY_TYPES, DEFAULT_CENTER, FALLBACK_COLOUR, MORE_TYPES, colourOf, type MapState,
 } from '../mapTypes'
 
 type Coord = [number, number]
@@ -118,7 +118,9 @@ export function MapPanel({ state, onChange, basicTypes }: {
 
   const typesKey = state.amenityTypes.join(',')
   const allSelected = AMENITY_TYPES.every(t => state.amenityTypes.includes(t))
-  const extraTypes = state.amenityTypes.filter(t => !(AMENITY_TYPES as readonly string[]).includes(t))
+  const extraTypes = state.amenityTypes.filter(
+    t => !(AMENITY_TYPES as readonly string[]).includes(t) && !(MORE_TYPES as readonly string[]).includes(t),
+  )
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {}
@@ -404,8 +406,12 @@ export function MapPanel({ state, onChange, basicTypes }: {
           <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-900/60 border border-edge p-1">
             <Cat id="all" label="All" on={allSelected} count={all.length} />
             {AMENITY_TYPES.map(t => (
-              <Cat key={t} id={t} label={`${t[0].toUpperCase()}${t.slice(1)}s`} colour={colourOf(t)}
+              <Cat key={t} id={t} label={AMENITY_LABELS[t] ?? t} colour={colourOf(t)}
                 on={!allSelected && state.amenityTypes.includes(t)} count={counts[t]} />
+            ))}
+            {MORE_TYPES.map(t => (
+              <Cat key={t} id={t} label={AMENITY_LABELS[t] ?? t} colour={colourOf(t)}
+                on={state.amenityTypes.includes(t)} count={counts[t]} />
             ))}
             {extraTypes.map(t => (
               <Cat key={t} id={t} label={t.replace(/_/g, ' ')} colour={colourOf(t)} on count={counts[t]} />
