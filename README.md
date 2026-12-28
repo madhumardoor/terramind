@@ -4,13 +4,13 @@ TerraMind AI is a geospatial intelligence platform for Bengaluru. It takes satel
 
 **Live demo:** [terramindagent.vercel.app](https://terramindagent.vercel.app) (free hosting, so the first request after a quiet spell can take up to a minute)
 
-This is a tested prototype, not a production system. It has no sign-in. Chat memory is kept in Redis, and uploaded document text can optionally be saved to PostgreSQL (off unless you set `DATABASE_URL`).
+This is a tested prototype, not a production system. It has no sign-in. Chat memory is kept in Redis, and uploaded document text can optionally be saved to PostgreSQL (off unless you set `DATABASE_URL` on the server). The satellite vegetation data refreshes itself every month, see [Monthly satellite update](#monthly-satellite-update).
 
 ---
 
 ## What you can do with it
 
-- See how green the city is, from satellite data, and what that means for crops.
+- See how green the area is, from satellite data that refreshes every month, and what that means for crops.
 - Count and find places such as hospitals, schools and banks, and see them on a map.
 - Read the last 30 days of temperature, rain, humidity and wind.
 - Ask questions in your own words, for example *"How many hospitals are within 5 km?"* or *"Analyse agricultural risks"*, and follow up with *"yes please"*, because the assistant remembers the conversation.
@@ -108,7 +108,7 @@ sequenceDiagram
 
 | Tool | What it does | Reads |
 |---|---|---|
-| `get_ndvi_stats` | Vegetation health: mean index, dominant land cover, coverage | Processed Sentinel-2 results |
+| `get_ndvi_stats` | Vegetation health: mean index, dominant land cover, coverage | Latest monthly Sentinel-2 result |
 | `get_weather_data` | 30-day average temperature, rain, humidity, wind and sun | NASA POWER (live request) |
 | `get_osm_amenities` | Counts of each type of place in Bengaluru | OpenStreetMap data |
 | `find_nearby_amenities` | The nearest places of one type within a radius of a point | OpenStreetMap data |
@@ -120,12 +120,47 @@ sequenceDiagram
 
 | Data | Steps | What you see |
 |---|---|---|
-| **Vegetation** (Sentinel-2) | Take the red and near-infrared bands. Compute NDVI = (NIR − Red) / (NIR + Red) for every pixel. Sort pixels into dense, moderate, sparse and non-vegetation. Add up the share of each class and the mean. | Vegetation card, land-cover donut, farming risk in answers |
+| **Vegetation** (Sentinel-2) | Take the red and near-infrared bands. Remove the +1000 offset that newer Sentinel-2 files carry. Leave out empty border pixels and almost-black pixels. Compute NDVI = (NIR − Red) / (NIR + Red) for every pixel. Sort pixels into dense, moderate, sparse and non-vegetation. Add up the share of each class and the mean. | Vegetation card, land-cover donut, vegetation map, farming risk in answers |
 | **Places** (OpenStreetMap) | Fetch amenities for Bengaluru, clean them, keep their coordinates. Count by type. For "nearby" searches, measure the distance from a point and keep those inside the radius. | Places card, amenity bars, map markers |
 | **Weather** (NASA POWER) | Fetch 30 days of daily values for the city and summarise them. | Temperature, rain, humidity and wind cards |
 | **Built-in reports** | Read the PDFs, cut them into overlapping 800-character passages, and turn each passage into numbers that capture its meaning (Gemini embeddings). At question time, find the passages closest in meaning to the question. | The assistant's answers about farming reports, built from the best passages |
 | **Your uploaded documents** | Read the text (PDF, DOCX, TXT, MD, CSV), cut it into short passages of about three sentences, and note the file and page. At question time, rank passages by how well their words match the question. **No AI is used for this.** | The best matching passages, with file name and page |
 | **Product photos** | Check the photo (size, format), then either ask Gemini to look for defects, or compare it with a trained model of "normal" images. | NORMAL, DEFECTIVE or UNCERTAIN, with a short description |
+
+---
+
+## Monthly satellite update
+
+The vegetation numbers and the vegetation map refresh themselves every month. Nobody has to download anything by hand.
+
+```mermaid
+flowchart LR
+    CRON[GitHub Actions<br/>5th of every month] --> FIND[Find the newest scene<br/>with 10 percent cloud or less]
+    FIND --> GET[Download the red and<br/>near-infrared bands]
+    GET --> NDVI[Correct the values, mask<br/>empty pixels, compute NDVI]
+    NDVI --> FILES[Numbers and map picture<br/>saved in the repository]
+    NDVI --> DB[(PostgreSQL<br/>month-by-month history)]
+    FILES --> DEPLOY[Server and site redeploy<br/>by themselves]
+```
+
+1. **Find.** A scheduled GitHub Actions job asks the free Copernicus Data Space catalogue for Sentinel-2 scenes of tile T43PGR from the last 40 days. It takes the newest scene with 10 percent cloud cover or less. If none is that clear, it takes the clearest one under 60 percent.
+2. **Download.** It downloads the scene (about 1 GB) and keeps only the red and near-infrared 10 m bands.
+3. **Compute.** It uses the same NDVI code as the API, with two corrections: it removes the +1000 offset that Sentinel-2 files from processing baseline 04.00 onwards carry, and it leaves out empty border pixels and almost-black pixels, so a partly covered scene does not skew the numbers.
+4. **Save.** It writes the statistics file and a colour map picture (`frontend/public/satellite/ndvi.png`, with `ndvi.json` holding the date, cloud cover, map corners and class shares) into the repository. Older results move to a `history/` folder, so the "latest" result is always the newest one.
+5. **Keep a history.** Every month's numbers are also saved to a PostgreSQL table, `ndvi_monthly`, so months can be compared. A small weekly job keeps that free database awake.
+6. **Redeploy.** The push to `main` makes the server and the site redeploy, and the map page reads its date, legend and picture from the new files.
+
+The job can also be started by hand from the repository's Actions tab. It can redo one day (`Use the scene of this day`), save an older month into history, or process a scene again.
+
+| Secret (GitHub, Settings, Secrets and variables, Actions) | Used for |
+|---|---|
+| `CDSE_USERNAME`, `CDSE_PASSWORD` | Free Copernicus Data Space login, to download scenes |
+| `DATABASE_URL` | PostgreSQL connection string for the history table |
+
+Rules the update follows:
+- Only scenes with 10 percent cloud or less become the current result. Cloudier scenes can still be stored in the history table, with their cloud figure.
+- There is no cloud mask yet. Light cloud and haze lower the vegetation index, which is why the cloud limit is strict.
+- Scenes from different satellite orbits can cover different parts of the tile. Compare months from the same orbit when you can.
 
 ---
 
@@ -149,6 +184,7 @@ The live workspace has four tabs:
 - **Data:** the catalogue of datasets the platform holds.
 - **Kshitva AI:** a chat panel docked on the right. It stays in view while you scroll, keeps its conversation if you refresh, can go full screen, and answers in the language you pick.
 - **Dark and light themes:** one switch in the top bar. The design is black and white.
+- **Vegetation and rivers map (Agriculture page):** the satellite vegetation picture laid over the map, with a legend of class shares, rivers you can click for their name, and a caption showing the date of the satellite image and its cloud cover. The picture, legend and date update every month by themselves.
 
 ---
 
@@ -198,7 +234,8 @@ The heavy libraries are only loaded when a feature needs them, so the small serv
 - **Data:** Pandas, NumPy, PyMuPDF, PyArrow
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS, MapLibre GL JS, Recharts
 - **Hosting:** Vercel (frontend), Render (backend), Redis on Render (chat memory)
-- **Planned:** PostGIS, Qdrant, Celery, CI/CD
+- **Automation and history:** GitHub Actions (monthly satellite update), PostgreSQL on Supabase (month-by-month history)
+- **Planned:** PostGIS, Qdrant, Celery, tests and Docker in the build pipeline
 
 ---
 
@@ -216,9 +253,14 @@ terramind/
 │   ├── seed_data/       # Prepared data copied in at startup
 │   ├── tests/           # Automated tests
 │   └── requirements.txt
-├── frontend/src/
-│   ├── landing/         # Landing page, workspace, document upload, themes
-│   └── components/      # Chat, charts, map, manufacturing panel
+├── frontend/
+│   ├── public/satellite/ # Monthly vegetation picture and its info file (written by the job)
+│   └── src/
+│       ├── landing/     # Landing page, workspace, document upload, themes
+│       └── components/  # Chat, charts, map, vegetation map, manufacturing panel
+├── scripts/
+│   └── update_ndvi.py   # Monthly satellite job (also saves to PostgreSQL)
+├── .github/workflows/   # Monthly satellite update, weekly database keep-alive
 ├── ARCHITECTURE.md      # Design in more detail
 ├── API_DOCUMENTATION.md # Endpoint reference
 ├── DATA_SOURCES.md      # Where every dataset comes from
@@ -270,16 +312,28 @@ GEMINI_API_KEY=your_google_gemini_api_key
 | `INSPECTION_ENGINE` | `gemini` or `local` (default) |
 | `ENABLE_INSPECTION` | `false` turns off local inspection and training on small servers |
 | `REDIS_URL` | Stores chat memory in Redis (10 messages, 24 hours). Set it on the server |
-| `DATABASE_URL` | Optional. PostgreSQL address for saving uploaded document passages and questions. Without it, nothing is saved |
+| `DATABASE_URL` | Optional. PostgreSQL address for saving uploaded document passages and questions. Without it, nothing is saved. The monthly job uses a `DATABASE_URL` of its own, set as a GitHub secret, for the vegetation history |
 | `VITE_API_URL` | Frontend: address of the backend |
 
 Free keys and registrations:
 - **Google Gemini:** [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)
 - **NASA POWER:** no key needed
 - **OpenStreetMap:** no key needed
-- **Sentinel-2:** [dataspace.copernicus.eu](https://dataspace.copernicus.eu) (free registration)
+- **Sentinel-2:** [dataspace.copernicus.eu](https://dataspace.copernicus.eu) (free registration). Only needed to run the monthly update yourself.
 
 Never commit your `.env` file or paste keys into code.
+
+### Run the monthly satellite update yourself
+
+Set `CDSE_USERNAME` and `CDSE_PASSWORD` in your terminal (never in a file you commit), then:
+
+```bash
+pip install requests pillow
+python scripts/update_ndvi.py --dry-run          # show which scene would be used
+python scripts/update_ndvi.py                    # download, compute, save
+python scripts/update_ndvi.py --date 2026-12-23 --force   # redo one day
+python scripts/update_ndvi.py --sync-db          # load saved months into PostgreSQL (needs DATABASE_URL)
+```
 
 ### Run the API
 
@@ -361,7 +415,7 @@ A session holds up to 8 files, lasts one hour after its last use, and the server
 ### Satellite intelligence
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/satellite/ndvi/latest` | Latest vegetation statistics |
+| GET | `/satellite/ndvi/latest` | Latest vegetation statistics (the newest monthly result) |
 | GET | `/satellite/ndvi/tiles` | List processed tiles |
 | POST | `/satellite/ndvi/process` | Process a Sentinel-2 tile |
 
@@ -379,7 +433,7 @@ A session holds up to 8 files, lasts one hour after its last use, and the server
 |---|---|---|
 | OpenStreetMap | Roads, amenities, buildings | ODbL 1.0, attribution required |
 | NASA POWER | Daily meteorological data | NASA Open Data, public domain |
-| Copernicus Sentinel-2 | Satellite imagery, 10 m resolution | Copernicus Open Licence, free for any use |
+| Copernicus Sentinel-2 | Satellite imagery, 10 m resolution, refreshed monthly. Contains modified Copernicus Sentinel data | Copernicus Open Licence, free for any use |
 | PyTorch / torchvision | ResNet50 pre-trained weights | BSD licence |
 | Sentence Transformers | all-MiniLM-L6-v2 | Apache 2.0 |
 
@@ -396,8 +450,9 @@ Verified on Bengaluru, Karnataka, India:
 | OSM amenities fetched | 6,253 features |
 | Hospitals within 5 km of the city centre | 205 |
 | NASA POWER weather | 30 days, 7 parameters |
-| Sentinel-2 pixels processed | 49,291,584 |
-| Mean NDVI (November 2026) | 0.07 (urban dominant) |
+| Sentinel-2 pixels processed (23 December 2026) | 100,837,244 |
+| Mean NDVI, 23 November 2026 | 0.37 (71.8% moderate, 12.9% dense, 14.9% sparse) |
+| Mean NDVI, 23 December 2026 | 0.32 (68.6% moderate, 7.9% dense, 23.1% sparse) |
 
 ---
 
@@ -419,7 +474,7 @@ The tests cover the OpenStreetMap and NASA POWER connectors, the ingestion API, 
 - The assistant depends on Gemini. When Gemini is busy it says so and asks you to try again.
 - Uploaded documents are searched by matching words, not by meaning, and scanned pages with no text cannot be read.
 - Product inspection is a visual opinion, not a certified quality check.
-- The satellite and map figures come from a prepared snapshot and are not refreshed live.
+- Satellite vegetation figures and the vegetation map refresh once a month, not live. There is no cloud mask yet, so only scenes with 10 percent cloud or less are used, and a month with no clear scene keeps the previous result. Places come from an OpenStreetMap snapshot (25 November 2026). Weather for the assistant is requested live from NASA POWER.
 
 ---
 
@@ -436,7 +491,7 @@ The tests cover the OpenStreetMap and NASA POWER connectors, the ingestion API, 
 | 7 | Agentic AI workflows and chat memory | Complete |
 | 8 | Industry modules: Agriculture, Urban, Manufacturing | Complete |
 | 9 | Dashboard and landing page | Complete |
-| 10 | Deployment, Docker, CI/CD | Deployed on Render and Vercel; Docker and CI/CD not finished |
+| 10 | Deployment, automation, Docker, CI/CD | Deployed on Render and Vercel. Monthly satellite update runs on GitHub Actions. Docker and a full CI pipeline are not finished |
 
 ---
 
