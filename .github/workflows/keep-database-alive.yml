@@ -1,0 +1,30 @@
+name: Keep database alive
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"   # every Monday, 04:00 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: pip install requests "psycopg[binary]"
+
+      - name: Touch the database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python scripts/update_ndvi.py --keepalive

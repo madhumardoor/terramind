@@ -69,3 +69,8 @@ jobs:
           git add backend/seed_data/processed/satellite frontend/public/satellite
           git commit -m "Data: monthly satellite update"
           git push origin main
+
+      - name: Save numbers to the database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python scripts/update_ndvi.py --sync-db

@@ -15,6 +15,8 @@ water do not skew the numbers.
 
 Run it by hand:  python scripts/update_ndvi.py --dry-run
 Each latest run also draws frontend/public/satellite/ndvi.png and ndvi.json for the website map.
+Database: when DATABASE_URL is set (a GitHub secret), every month's numbers are also saved to PostgreSQL
+(table ndvi_monthly). Load everything already in the repo:  python scripts/update_ndvi.py --sync-db
 Re-do one day:   python scripts/update_ndvi.py --date 2026-12-23 --force
 Backfill a month: python scripts/update_ndvi.py --date 2026-11-26 --history
 Never put the login in this file or in chat. It lives in GitHub Secrets.
@@ -216,6 +218,89 @@ def install(stats: Path, product: dict, latest: bool = True) -> Path:
     return target
 
 
+TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS ndvi_monthly (
+    source_product  TEXT PRIMARY KEY,
+    acquired        DATE NOT NULL,
+    cloud_cover_pct DOUBLE PRECISION,
+    mean            DOUBLE PRECISION,
+    median          DOUBLE PRECISION,
+    std             DOUBLE PRECISION,
+    p25             DOUBLE PRECISION,
+    p75             DOUBLE PRECISION,
+    valid_pixels    BIGINT,
+    dense_pct       DOUBLE PRECISION,
+    moderate_pct    DOUBLE PRECISION,
+    sparse_pct      DOUBLE PRECISION,
+    non_veg_pct     DOUBLE PRECISION,
+    dominant_class  TEXT,
+    method          TEXT,
+    saved_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+)
+"""
+
+UPSERT_SQL = """
+INSERT INTO ndvi_monthly (source_product, acquired, cloud_cover_pct, mean, median, std, p25, p75,
+                          valid_pixels, dense_pct, moderate_pct, sparse_pct, non_veg_pct, dominant_class, method)
+VALUES (%(source_product)s, %(acquired)s, %(cloud_cover_pct)s, %(mean)s, %(median)s, %(std)s, %(p25)s, %(p75)s,
+        %(valid_pixels)s, %(dense_pct)s, %(moderate_pct)s, %(sparse_pct)s, %(non_veg_pct)s, %(dominant_class)s, %(method)s)
+ON CONFLICT (source_product) DO UPDATE SET
+    acquired = EXCLUDED.acquired, cloud_cover_pct = EXCLUDED.cloud_cover_pct, mean = EXCLUDED.mean,
+    median = EXCLUDED.median, std = EXCLUDED.std, p25 = EXCLUDED.p25, p75 = EXCLUDED.p75,
+    valid_pixels = EXCLUDED.valid_pixels, dense_pct = EXCLUDED.dense_pct, moderate_pct = EXCLUDED.moderate_pct,
+    sparse_pct = EXCLUDED.sparse_pct, non_veg_pct = EXCLUDED.non_veg_pct,
+    dominant_class = EXCLUDED.dominant_class, method = EXCLUDED.method, saved_at = now()
+"""
+
+
+def db_rows() -> list[dict]:
+    """One row per stats file, newest and history alike. Files from before the update lack some fields."""
+    rows = []
+    for f in sorted([*SAT_DIR.glob("*_NDVI_stats.json"), *(SAT_DIR / "history").glob("*_NDVI_stats.json")]):
+        d = json.loads(f.read_text())
+        product = d.get("source_product") or f.name.replace("_NDVI_stats.json", "")
+        cov = d.get("class_coverage", {})
+        rows.append({
+            "source_product": product, "acquired": d.get("acquired") or acquired_date(product),
+            "cloud_cover_pct": d.get("cloud_cover_pct"), "mean": d.get("mean"), "median": d.get("median"),
+            "std": d.get("std"), "p25": d.get("p25"), "p75": d.get("p75"), "valid_pixels": d.get("valid_pixels"),
+            "dense_pct": cov.get("dense_vegetation"), "moderate_pct": cov.get("moderate_vegetation"),
+            "sparse_pct": cov.get("sparse_vegetation"), "non_veg_pct": cov.get("non_vegetation"),
+            "dominant_class": d.get("dominant_class"), "method": d.get("method"),
+        })
+    return rows
+
+
+def sync_db(required: bool = False) -> None:
+    """Save every month's numbers to PostgreSQL. Skipped quietly when DATABASE_URL is not set."""
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        if required:
+            sys.exit("DATABASE_URL is not set.")
+        log("DATABASE_URL not set: skipping the database.")
+        return
+    import psycopg
+
+    rows = db_rows()
+    with psycopg.connect(url, connect_timeout=30) as conn:
+        conn.execute(TABLE_SQL)
+        for r in rows:
+            conn.execute(UPSERT_SQL, r)
+        total = conn.execute("SELECT count(*) FROM ndvi_monthly").fetchone()[0]
+    log(f"Database updated: {len(rows)} months written, {total} in the table.")
+
+
+def keep_alive() -> None:
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        sys.exit("DATABASE_URL is not set.")
+    import psycopg
+
+    with psycopg.connect(url, connect_timeout=30) as conn:
+        conn.execute("SELECT 1")
+    log("Database reachable.")
+
+
 def render_overlay(tif: Path, data: dict) -> None:
     """Draw the colour map for the website (transparent where there is no data) and a small info file."""
     import numpy as np
@@ -268,7 +353,16 @@ def main() -> None:
     ap.add_argument("--date", help="use the scene of this day (YYYY-MM-DD) instead of the newest")
     ap.add_argument("--history", action="store_true", help="save into history/ and keep the current latest")
     ap.add_argument("--force", action="store_true", help="process again even if already done")
+    ap.add_argument("--sync-db", action="store_true", help="only save the numbers already in the repo to PostgreSQL")
+    ap.add_argument("--keepalive", action="store_true", help="only check that the database answers")
     args = ap.parse_args()
+
+    if args.keepalive:
+        keep_alive()
+        return
+    if args.sync_db:
+        sync_db(required=True)
+        return
 
     if args.date:
         products = search_day(args.date)
