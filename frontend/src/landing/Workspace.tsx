@@ -102,7 +102,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme,
   // a topic screen shows only what belongs to that topic
   const farm = focus !== 'urban'
   const city = focus !== 'agriculture'
-  const tabs = TABS.filter(t => !focus || (focus === 'urban' ? t.id === 'overview' || t.id === 'map' : t.id === 'overview'))
+  const tabs = TABS.filter(t => !focus || (focus === 'urban' ? t.id === 'overview' || t.id === 'map' : false))
   const prompts = PROMPTS.filter(p => !focus || (focus === 'urban') === p.startsWith('Hospital'))
 
   return (

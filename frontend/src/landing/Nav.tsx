@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Menu, Moon, Sun, X } from 'lucide-react'
 
 export const NAV_ITEMS = [
-  { id: 'workspace', label: 'Workspace' },
+  { id: 'solutions', label: 'Solutions' }, 
   { id: 'agriculture', label: 'Agriculture' },
   { id: 'urban', label: 'Urban' },
   { id: 'manufacturing', label: 'Manufacturing' },

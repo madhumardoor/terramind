@@ -115,3 +115,4 @@ body {
   background-color: #171717 !important;
   box-shadow: none !important;
 }
+.fixed[class*="right-0"], .fixed[class*="right-0"] *, .fixed [class*="right-0"], .fixed [class*="right-0"] * { color: #f1f5f9 !important; }

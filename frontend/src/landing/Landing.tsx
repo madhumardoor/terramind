@@ -1,3 +1,4 @@
+import VegetationMap from '../components/VegetationMap'
 import { useEffect, useRef, useState } from 'react'
 import './landing.css'
 import { Nav } from './Nav'
@@ -16,7 +17,7 @@ const readTheme = (): Theme => {
 }
 
 const SCREENS = [
-  ['workspace', 'Workspace', 'Live dashboard, map and chat'],
+  ['solutions', 'Solutions', 'All three modules together'], 
   ['agriculture', 'Agriculture', 'Crop insights and farmer schemes'],
   ['urban', 'Urban', 'Hospitals, schools and more on the map'],
   ['manufacturing', 'Manufacturing', 'Check a product photo'],
@@ -24,7 +25,7 @@ const SCREENS = [
   ['about', 'About', 'How it works'],
 ]
 /** Older section names used by the footer and hero buttons. */
-const ALIASES: Record<string, string> = { platform: 'workspace', solutions: 'home', 'how-it-works': 'about', top: 'home' }
+const ALIASES: Record<string, string> = { platform: 'solutions', 'how-it-works': 'about', top: 'home' }
 const readScreen = () => {
   const name = window.location.hash.replace('#/', '')
   return SCREENS.some(s => s[0] === name) ? name : 'home'
@@ -75,7 +76,7 @@ export default function Landing() {
 
   const open = (t: WsTab, q?: string) => {
     if (q) { setAsk({ id: Date.now(), q }); setTab('agent') } else setTab(t)
-    navigate('workspace')
+    const target = t === 'map' ? 'urban' : t === 'manufacturing' ? 'manufacturing' : 'agriculture'; if (!q) { if (screen === target) root.current?.querySelector('.tm-ws')?.scrollIntoView({ behavior: 'smooth' }); else navigate(target) }
   }
 
   const workspace = (focus?: 'agriculture' | 'urban') => (
@@ -92,7 +93,7 @@ export default function Landing() {
       <Nav solid={solid || screen !== 'home'} onNavigate={navigate} theme={theme} onToggleTheme={toggleTheme} />
       {screen === 'home' && (
         <>
-          <Hero live={live} onOpen={open} onNavigate={navigate} />
+          <Hero live={live} onOpen={open} onNavigate={navigate} /><Modules key={'home'} live={live} onOpen={open} />
           <div className="px-5 pb-20 md:px-8">
             <Heading eyebrow="Features" title={<>Choose a <span className="tm-gradient-text">screen</span></>} />
             <div className="mx-auto grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -106,8 +107,8 @@ export default function Landing() {
           </div>
         </>
       )}
-      {screen === 'workspace' && workspace()}
-      {screen === 'agriculture' && <>{module('Agriculture')}{workspace('agriculture')}</>}
+      {screen === 'workspace' && workspace()}{screen === 'solutions' && <div className={'pt-16'}><Modules live={live} onOpen={open} /></div>}
+      {screen === 'agriculture' && <>{module('Agriculture')}<VegetationMap />{workspace('agriculture')}</>}
       {screen === 'urban' && <>{module('Urban')}{workspace('urban')}</>}
       {screen === 'manufacturing' && (
         <>
