@@ -167,3 +167,8 @@
 
 /* assistant panel: always white, separated from the page (keep last) */
 .tm-assistant.tm-assistant { background: #ffffff; color: #262626; box-shadow: -12px 0 32px -16px rgba(0, 0, 0, 0.6); }
+
+/* readable map controls and lists on light */
+[data-theme="light"] .tm-map :is([class*="bg-slate-"], [class*="bg-ink"], [class*="bg-panel"]):not([class*="inset-0"]):not([class*="pointer-events-none"]) { background: #ffffff; backdrop-filter: none; }
+[data-theme="light"] .tm-map [class*="bg-indigo"]:not([class*="inset-0"]):not([class*="pointer-events-none"]) { background: #e5e5e5; }
+[data-theme="light"] .tm-map :is([class*="text-white"], [class*="text-slate-"], [class*="text-indigo-"]) { color: #171717; }

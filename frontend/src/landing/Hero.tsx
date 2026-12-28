@@ -62,7 +62,7 @@ export function Hero({ live, onOpen, onNavigate }: {
             <span className="tm-gradient-text">Transform Decisions.</span>
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-300 md:text-lg">
-            TerraMind combines geospatial intelligence, satellite imagery, artificial intelligence and document
+            KSHITVA combines geospatial intelligence, satellite imagery, artificial intelligence and document
             intelligence to turn complex real-world data into actionable insights.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">

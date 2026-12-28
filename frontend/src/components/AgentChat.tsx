@@ -194,7 +194,8 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
   }, [ask]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const inPanel = variant === 'panel'
-  const suggestions = SUGGESTIONS.slice(0, inPanel ? 3 : 4)
+  const topic = window.location.hash === '#/agriculture' ? /vegetation|agricultur/i : window.location.hash === '#/urban' ? /hospital|school/i : null
+  const suggestions = SUGGESTIONS.filter(s => !topic || topic.test(s)).slice(0, inPanel ? 3 : 4)
 
   const view = (
     <div className={`${full ? 'fixed inset-0 z-[1000] px-[max(0px,calc((100vw-56rem)/2))]' : 'h-full'} flex min-h-0 flex-col bg-[#0a0a0a] text-sm text-[#ececec] ${
