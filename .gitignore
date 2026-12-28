@@ -52,3 +52,6 @@ desktop.ini
 backend/data/processed/docchat_cache/
 **/docchat_cache/
 .env.postgres
+
+backend/venv2/
+venv*/

@@ -1,0 +1,21 @@
+{
+  "min": -0.3036,
+  "max": 0.8358,
+  "mean": 0.0948,
+  "median": 0.0557,
+  "std": 0.1053,
+  "p25": 0.0293,
+  "p75": 0.1241,
+  "valid_pixels": 50014345,
+  "class_coverage": {
+    "dense_vegetation": 0.32,
+    "moderate_vegetation": 13.07,
+    "sparse_vegetation": 81.88,
+    "non_vegetation": 4.73
+  },
+  "dominant_class": "sparse_vegetation",
+  "acquired": "2026-11-26",
+  "cloud_cover_pct": 93.189222,
+  "source_product": "S2C_MSIL2A_20261126T052141_N0513_R062_T43PGR_20261126T100310",
+  "method": "v2: offset-corrected, empty pixels masked"
+}
