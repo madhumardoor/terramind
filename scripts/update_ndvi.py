@@ -14,6 +14,7 @@ border pixels (value 0 in a band) and almost-black pixels are left out, so parti
 water do not skew the numbers.
 
 Run it by hand:  python scripts/update_ndvi.py --dry-run
+Each latest run also draws frontend/public/satellite/ndvi.png and ndvi.json for the website map.
 Re-do one day:   python scripts/update_ndvi.py --date 2026-12-23 --force
 Backfill a month: python scripts/update_ndvi.py --date 2026-11-26 --history
 Never put the login in this file or in chat. It lives in GitHub Secrets.
@@ -40,6 +41,10 @@ TOKEN_URL = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/
 ROOT = Path(__file__).resolve().parents[1]
 SAT_DIR = ROOT / "backend" / "seed_data" / "processed" / "satellite"
 BANDS = ("_B04_10m.jp2", "_B08_10m.jp2")
+OVERLAY_DIR = ROOT / "frontend" / "public" / "satellite"
+# Map corners of tile T43PGR (west, south, east, north), the same box the website uses.
+BOUNDS = {"W": 76.8472, "S": 13.4637, "E": 77.8731, "N": 14.4655}
+CLASS_COLOURS = {1: (21, 128, 61), 2: (134, 239, 172), 3: (249, 115, 22), 4: (148, 163, 184)}  # dense, moderate, sparse, none
 
 
 def log(msg: str) -> None:
@@ -211,6 +216,51 @@ def install(stats: Path, product: dict, latest: bool = True) -> Path:
     return target
 
 
+def render_overlay(tif: Path, data: dict) -> None:
+    """Draw the colour map for the website (transparent where there is no data) and a small info file."""
+    import numpy as np
+    import rasterio
+    from PIL import Image
+    from rasterio.transform import from_bounds
+    from rasterio.warp import Resampling, reproject
+
+    with rasterio.open(tif) as src:
+        ndvi = src.read(1)
+        cls = np.zeros(ndvi.shape, np.uint8)
+        cls[(ndvi > 0) & (ndvi < 0.2)] = 3
+        cls[(ndvi >= 0.2) & (ndvi < 0.6)] = 2
+        cls[ndvi >= 0.6] = 1
+        cls[(ndvi < 0) & (ndvi >= -1)] = 4
+        del ndvi
+        width = 1100
+        height = round(width * (BOUNDS["N"] - BOUNDS["S"]) / (BOUNDS["E"] - BOUNDS["W"]))
+        out = np.zeros((height, width), np.uint8)
+        reproject(
+            source=cls, destination=out,
+            src_transform=src.transform, src_crs=src.crs, src_nodata=0,
+            dst_transform=from_bounds(BOUNDS["W"], BOUNDS["S"], BOUNDS["E"], BOUNDS["N"], width, height),
+            dst_crs="EPSG:4326", dst_nodata=0, resampling=Resampling.mode,
+        )
+    rgba = np.zeros((height, width, 4), np.uint8)
+    for code, (r, g, b) in CLASS_COLOURS.items():
+        rgba[out == code] = (r, g, b, 255)
+    OVERLAY_DIR.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(rgba, "RGBA").save(OVERLAY_DIR / "ndvi.png", optimize=True)
+    cov = data.get("class_coverage", {})
+    info = {
+        "acquired": data.get("acquired"),
+        "cloud_cover_pct": data.get("cloud_cover_pct"),
+        "source_product": data.get("source_product"),
+        "image": "/satellite/ndvi.png",
+        "bounds": BOUNDS,
+        "shares": {
+            "dense": cov.get("dense_vegetation"), "moderate": cov.get("moderate_vegetation"),
+            "sparse": cov.get("sparse_vegetation"), "none": cov.get("non_vegetation"),
+        },
+    }
+    (OVERLAY_DIR / "ndvi.json").write_text(json.dumps(info, indent=2))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=40, help="how far back to look")
@@ -254,6 +304,10 @@ def main() -> None:
         log("Computing NDVI...")
         stats = process(safe, tmp_path / "out", name)
         target = install(stats, chosen, latest=not args.history)
+        if not args.history:
+            log("Drawing the map picture...")
+            tif = stats.with_name(stats.name.replace("_NDVI_stats.json", "_NDVI.tif"))
+            render_overlay(tif, json.loads(target.read_text()))
     log(f"Saved {target.relative_to(ROOT)}")
 
 

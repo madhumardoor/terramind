@@ -42,7 +42,7 @@ jobs:
       - name: Install dependencies
         run: |
           pip install -r backend/requirements.txt
-          pip install requests
+          pip install requests pillow
 
       - name: Fetch newest scene and compute NDVI
         env:
@@ -60,12 +60,12 @@ jobs:
 
       - name: Commit new numbers
         run: |
-          if [ -z "$(git status --porcelain backend/seed_data)" ]; then
+          if [ -z "$(git status --porcelain backend/seed_data frontend/public/satellite)" ]; then
             echo "No new satellite data this month."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add backend/seed_data/processed/satellite
+          git add backend/seed_data/processed/satellite frontend/public/satellite
           git commit -m "Data: monthly satellite update"
           git push origin main
