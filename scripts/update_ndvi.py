@@ -3,7 +3,7 @@
 What it does
   1. Logs in to the free Copernicus Data Space with CDSE_USERNAME and CDSE_PASSWORD (environment variables).
   2. Looks for Sentinel-2 L2A scenes of tile T43PGR from the last 40 days.
-  3. Picks the newest scene with cloud cover of 30 percent or less (otherwise the clearest one under 60 percent).
+  3. Picks the newest scene with cloud cover of 10 percent or less (otherwise the clearest one under 60 percent).
   4. Downloads it, keeps only the red and near-infrared 10 m bands, and runs the same NDVI code the API uses.
   5. Saves the small *_NDVI_stats.json into backend/seed_data/processed/satellite.
      Older stats files move to a history/ folder, so the API's "latest" is always the newest month.
@@ -103,7 +103,7 @@ def search_day(day: str) -> list[dict]:
     return r.json().get("value", [])
 
 
-def pick(products: list[dict], good: float = 30.0, ok: float = 60.0) -> dict | None:
+def pick(products: list[dict], good: float = 10.0, ok: float = 60.0) -> dict | None:
     """Newest scene with little cloud; if none, the clearest one that is still usable."""
     scored = [(p, cloud_cover(p)) for p in products]
     scored = [(p, c) for p, c in scored if c is not None]
