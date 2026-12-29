@@ -194,6 +194,11 @@ export function MapPanel({ state, onChange, basicTypes }: {
       map.addSource('amenities-raw', { type: 'geojson', data: EMPTY })
       map.addSource('search-area', { type: 'geojson', data: EMPTY })
       map.addSource('focus', { type: 'geojson', data: EMPTY })
+      map.addSource('lakes', { type: 'geojson', data: '/lakes.geojson' })
+      map.addLayer({ id: 'lakes-fill', type: 'fill', source: 'lakes', layout: { visibility: 'none' },
+        paint: { 'fill-color': '#22d3ee', 'fill-opacity': 0.55 } })
+      map.addLayer({ id: 'lakes-line', type: 'line', source: 'lakes', layout: { visibility: 'none' },
+        paint: { 'line-color': '#0891b2', 'line-width': 1.5 } })
 
       map.addLayer({ id: 'area-fill', type: 'fill', source: 'search-area', filter: ['==', ['geometry-type'], 'Polygon'],
         paint: { 'fill-color': '#818cf8', 'fill-opacity': 0.07 } })
@@ -333,6 +338,14 @@ export function MapPanel({ state, onChange, basicTypes }: {
       ? { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: c } }
       : EMPTY)
   }, [styleVer, hover, active])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!styleVer || !map) return
+    const v = state.amenityTypes.includes('lake') ? 'visible' : 'none'
+    for (const l of ['lakes-fill', 'lakes-line'])
+      if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', v)
+  }, [styleVer, state.amenityTypes])
 
   useEffect(() => {
     const map = mapRef.current

@@ -185,7 +185,7 @@ The site is one scrolling page, from top to bottom:
 The live workspace has four tabs:
 
 - **Overview:** stat cards for vegetation, temperature, places and datasets, the land-cover chart, the weather panel and the amenity chart. Click a card or a bar for details or to jump to the map.
-- **Map:** the city with amenity markers and radius search. Buttons for Hospitals, Clinics, Schools, Colleges, Universities, Lakes, Banks and Restaurants. "All" still means the original four (hospitals, schools, banks, restaurants), so the server is not asked for everything at once. Lakes are shown as points.
+- **Map:** the city with amenity markers and radius search. Buttons for Hospitals, Clinics, Schools, Colleges, Universities, Lakes, Banks and Restaurants. "All" still means the original four (hospitals, schools, banks, restaurants), so the server is not asked for everything at once. Lakes are drawn as outlines when the Lakes button is on.
 - **Manufacturing:** upload a product photo for a visual check.
 - **Data:** the catalogue of datasets the platform holds.
 - **Kshitva AI:** a chat panel docked on the right. It stays in view while you scroll, keeps its conversation if you refresh, can go full screen, and answers in the language you pick.
@@ -481,7 +481,7 @@ The tests cover the OpenStreetMap and NASA POWER connectors, the ingestion API, 
 - The assistant depends on Gemini. When Gemini is busy it says so and asks you to try again.
 - Uploaded documents are searched by matching words, not by meaning, and scanned pages with no text cannot be read.
 - Product inspection is a visual opinion, not a certified quality check.
-- Lakes are shown as points. Their outlines are in the water file but not drawn.
+- Lakes are drawn as outlines from the government water file (about 1,350 lakes and tanks), plus a point for each named lake.
 - Satellite vegetation figures and the vegetation map refresh once a month, not live. There is no cloud mask yet, so only scenes with 10 percent cloud or less are used, and a month with no clear scene keeps the previous result. Places come from an OpenStreetMap snapshot (25 November 2026). Weather for the assistant is requested live from NASA POWER.
 
 ---
