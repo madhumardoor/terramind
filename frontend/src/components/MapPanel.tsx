@@ -75,7 +75,7 @@ function labelNode(name: string, kind: string, info: Info = {}) {
 /** One persistent popup at a time (the old code stacked a new one on every click). */
 function openPopup(map: maplibregl.Map, ref: { current: maplibregl.Popup | null }, c: Coord, name: string, kind: string, info?: Info) {
   ref.current?.remove()
-  ref.current = new maplibregl.Popup({ offset: 12, maxWidth: '260px' }).setLngLat(c).setDOMContent(labelNode(name, kind, info)).addTo(map)
+  ref.current = new maplibregl.Popup({ offset: 12, maxWidth: '260px', focusAfterOpen: false }).setLngLat(c).setDOMContent(labelNode(name, kind, info)).addTo(map)
 }
 
 const same = (a: Coord | null, b: Coord) => !!a && a[0] === b[0] && a[1] === b[1]
@@ -288,6 +288,18 @@ export function MapPanel({ state, onChange, basicTypes }: {
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [typesKey, state.center, state.radiusM])
+
+  // ── the chat named a place: highlight it once the results are in ──
+  useEffect(() => {
+    const want = state.focus?.trim().toLowerCase()
+    if (!want || !styleVer) return
+    const hit = all.find(f => (f.properties.name ?? '').toLowerCase() === want)
+      ?? all.find(f => (f.properties.name ?? '').toLowerCase().includes(want))
+    if (hit) { focusFeature(hit); onChangeRef.current({ focus: undefined }); return }
+    // not found (yet): give the results a few seconds to arrive, then forget it
+    const t = setTimeout(() => onChangeRef.current({ focus: undefined }), 8000)
+    return () => clearTimeout(t)
+  }, [state.focus, loading, all, styleVer]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── nearby basics ──
   useEffect(() => {

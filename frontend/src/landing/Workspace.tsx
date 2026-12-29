@@ -94,8 +94,19 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme,
   )
   const showType = (t: string) => { setMapState(s => ({ ...s, amenityTypes: [t] })); setTab('map') }
   const showOnMap = (j: MapJump) => {
-    setMapState(s => ({ ...s, ...(j.amenityType && { amenityTypes: [j.amenityType] }), ...(j.radiusM && { radiusM: j.radiusM }) }))
+    setMapState(s => ({ ...s, ...(j.amenityType && { amenityTypes: [j.amenityType] }), ...(j.center && { center: j.center }), ...(j.radiusM && { radiusM: j.radiusM }), focus: j.focusName }))
     setTab('map')
+  }
+  // the map follows the chat, but only while the map is the screen being looked at
+  const autoMap = (j: MapJump) => {
+    if (tab !== 'map') return
+    setMapState(s => ({
+      ...s,
+      ...(j.amenityType && { amenityTypes: [j.amenityType] }),
+      ...(j.center && { center: j.center }),
+      ...(j.radiusM && { radiusM: j.radiusM }),
+      focus: j.focusName,
+    }))
   }
   const rows = catalogue.filter(d => `${d.dataset_name} ${d.industry}`.toLowerCase().includes(filter.toLowerCase()))
   const waking = !ndvi && ndviQ.pending
@@ -270,7 +281,7 @@ export function Workspace({ live, tab, setTab, ask, onAsk, theme, onToggleTheme,
           <div className="relative min-h-0 flex-1">
             <div className="absolute inset-0 [&>div]:min-h-0">
               <Suspense fallback={<Fallback label="Loading Kshitva AI…" />}>
-                <AgentChat onShowOnMap={showOnMap} ask={ask} variant="panel" />
+                <AgentChat onShowOnMap={showOnMap} onAutoMap={autoMap} ask={ask} variant="panel" />
               </Suspense>
             </div>
           </div>

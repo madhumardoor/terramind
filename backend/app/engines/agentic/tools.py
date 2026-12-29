@@ -271,11 +271,110 @@ def assess_urban_accessibility(latitude: float, longitude: float) -> str:
         return json.dumps({"error": str(e)})
 
 
+def _hotspots(points, top_n=5, cell_deg=0.02):
+    """Group (lon, lat, name) points into ~2 km grid cells and return the busiest cells."""
+    cells = {}
+    for lon, lat, name in points:
+        key = (int(lon // cell_deg), int(lat // cell_deg))
+        cells.setdefault(key, []).append((lon, lat, name))
+    ranked = sorted(cells.values(), key=len, reverse=True)[:top_n]
+    out = []
+    for pts in ranked:
+        clon = sum(p[0] for p in pts) / len(pts)
+        clat = sum(p[1] for p in pts) / len(pts)
+        named = sorted((p for p in pts if p[2]), key=lambda p: (p[0] - clon) ** 2 + (p[1] - clat) ** 2)
+        out.append({
+            "count": len(pts),
+            "centre_lat": round(clat, 4),
+            "centre_lon": round(clon, 4),
+            "cell_size": "about 2 km x 2 km",
+            "example_places_near_centre": [p[2] for p in named[:3]],
+        })
+    return out
+
+
+@tool
+def find_amenity_hotspots(amenity_type: str, top_n: int = 5) -> str:
+    """
+    Find where a type of amenity is most concentrated in Bengaluru, using the real
+    data (about 2 km x 2 km areas ranked by count). Use this for questions such as
+    "where are most schools concentrated?" or "which area has the most hospitals?".
+    The result gives coordinates and example places, not neighbourhood names.
+
+    Args:
+        amenity_type: OSM amenity type, e.g. school, hospital, bank, restaurant, lake
+        top_n: How many busiest areas to return (1 to 10)
+    """
+    try:
+        processor, gdf = _load_osm()
+        if gdf is None:
+            return json.dumps({"error": "No OSM data available."})
+        filtered = processor.filter_by_amenity(gdf, amenity_type)
+        if len(filtered) == 0:
+            return json.dumps({"error": f"No places of type '{amenity_type}' in the data."})
+        pts = []
+        for _, row in filtered.iterrows():
+            name = row.get("name")
+            pts.append((row.geometry.x, row.geometry.y, name if isinstance(name, str) and name else None))
+        return json.dumps({
+            "IMPORTANT_DATA_SCOPE": SCOPE_NOTE,
+            "amenity_type": amenity_type,
+            "total_places": len(pts),
+            "busiest_areas": _hotspots(pts, max(1, min(int(top_n), 10))),
+            "note": "Areas are grid cells given by coordinates. Do not name neighbourhoods that are not in this result.",
+            "source": "OpenStreetMap (ODbL 1.0)",
+        })
+    except Exception as e:
+        return json.dumps({"error": str(e)})
+
+
+@tool
+def find_place(name: str, amenity_type: str = "") -> str:
+    """
+    Look up a named place (a lake, school, hospital, bank, college ...) in the Bengaluru
+    data and return its coordinates. Use this whenever the user names a specific place,
+    so the map can move to it. Matching ignores upper/lower case and uses part of the name.
+
+    Args:
+        name: Name or part of the name, e.g. Ulsoor, Lalbagh, Manipal
+        amenity_type: Optional type to narrow the search, e.g. lake, hospital
+    """
+    try:
+        processor, gdf = _load_osm()
+        if gdf is None:
+            return json.dumps({"error": "No OSM data available."})
+        q = name.strip().lower()
+        if len(q) < 3:
+            return json.dumps({"error": "Please give at least 3 letters of the name."})
+        data = processor.filter_by_amenity(gdf, amenity_type) if amenity_type else gdf
+        matches = []
+        for _, row in data.iterrows():
+            nm = row.get("name")
+            if isinstance(nm, str) and q in nm.lower():
+                matches.append({
+                    "name": nm, "amenity_type": row.get("amenity"),
+                    "latitude": round(row.geometry.y, 5), "longitude": round(row.geometry.x, 5),
+                })
+        matches.sort(key=lambda m: (m["name"].lower() != q, len(m["name"])))
+        return json.dumps({
+            "IMPORTANT_DATA_SCOPE": SCOPE_NOTE,
+            "searched_for": name,
+            "total_matches": len(matches),
+            "matches": matches[:5],
+            "note": "If there are no matches, say the place is not in the data. Do not guess coordinates.",
+            "source": "OpenStreetMap (ODbL 1.0)",
+        })
+    except Exception as e:
+        return json.dumps({"error": str(e)})
+
+
 TERRAMIND_TOOLS = [
     get_ndvi_stats,
     get_weather_data,
     get_osm_amenities,
     find_nearby_amenities,
+    find_amenity_hotspots,
+    find_place,
     search_documents,
     assess_crop_risk,
     assess_urban_accessibility,

@@ -53,6 +53,8 @@ export interface AgentResponse {
   tool_calls: Array<{ tool: string; args: Record<string, unknown> }>
   total_steps: number
   status: string
+  /** Where the map should go, when the answer is about a place or a kind of place */
+  map_focus?: { lat: number | null; lon: number | null; amenity_type: string | null; name: string | null; radius_m: number | null } | null
 }
 
 export interface CatalogueEntry {

@@ -18,5 +18,7 @@ export interface MapState {
   amenityTypes: string[]
   center: [number, number] // [lng, lat]
   radiusM: number
+  /** Name of a place to highlight once the results have loaded (set by the chat) */
+  focus?: string
 }
 export const DEFAULT_CENTER: [number, number] = [77.5946, 12.9716]

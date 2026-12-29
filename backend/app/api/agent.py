@@ -77,6 +77,7 @@ class AgentQueryResponse(BaseModel):
     tool_calls:  list[dict]
     total_steps: int
     status:      str
+    map_focus:   dict | None = None
 
 
 @router.get("/health")
@@ -136,6 +137,7 @@ def query_agent(request: AgentQueryRequest) -> AgentQueryResponse:
             tool_calls=result["tool_calls"],
             total_steps=result["total_steps"],
             status="success",
+            map_focus=result.get("map_focus"),
         )
 
     except Exception as e:

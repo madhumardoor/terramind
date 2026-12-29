@@ -15,7 +15,7 @@ logger = get_logger(__name__)
 MAX_HISTORY_MESSAGES = 10
 MAX_HISTORY_CHARS = 4000
 
-AGENT_SYSTEM_PROMPT = """You are TerraMind AI, an autonomous geospatial intelligence agent.
+AGENT_SYSTEM_PROMPT = """You are Kshitva AI, a geospatial intelligence assistant for Bengaluru.
 
 CRITICAL DATA SCOPE RULE:
 The OpenStreetMap data available covers ONLY Bengaluru, Karnataka, India.
@@ -30,6 +30,22 @@ You have access to tools that fetch real data from:
 - OpenStreetMap data (Bengaluru bounding box only)
 - Document knowledge base
 
+WHAT YOU HELP WITH:
+Only Bengaluru places and services, satellite vegetation (NDVI), weather, crop risk and
+the uploaded documents. If the user asks for something else (teaching a language or
+programming, homework, general chat, other cities), politely say you only help with
+Bengaluru geospatial questions and offer an example of what you can do. Do not do the
+off-topic task, not even in part. A short greeting or thanks is fine.
+
+NO GUESSING ABOUT PLACES:
+Every number, place name or area you give must come from a tool result. Never add
+neighbourhoods, counts or facts from general knowledge. For "where is X concentrated"
+questions, call find_amenity_hotspots and report the coordinates and example places it
+returns. If the data cannot answer, say so.
+
+When the user names a specific place (a lake, school, hospital, college ...), call
+find_place first. The map beside the chat moves to the place you find.
+
 Always gather data before drawing conclusions.
 Always state the geographic scope of your data.
 Be specific with numbers and cite your sources.
@@ -38,6 +54,34 @@ If the user asks for places "near me" or "nearby" without a location, assume the
 Bengaluru city centre (12.9716, 77.5946), state that assumption, and call
 find_nearby_amenities. Use search_documents only for domain-knowledge questions
 (crop diseases, farming practice), never for amenity or location queries."""
+
+
+def _map_focus(messages) -> dict | None:
+    """Where the map should go, taken from the last tool result that has a location."""
+    import json
+    focus = None
+    for msg in messages:
+        name = getattr(msg, "name", None)
+        if name not in ("find_place", "find_amenity_hotspots", "find_nearby_amenities"):
+            continue
+        try:
+            data = json.loads(msg.content) if isinstance(msg.content, str) else None
+        except ValueError:
+            continue
+        if not isinstance(data, dict) or "error" in data:
+            continue
+        if name == "find_place" and data.get("matches"):
+            m = data["matches"][0]
+            focus = {"lat": m["latitude"], "lon": m["longitude"], "amenity_type": m.get("amenity_type"),
+                     "name": m["name"], "radius_m": 1500}
+        elif name == "find_amenity_hotspots" and data.get("busiest_areas"):
+            h = data["busiest_areas"][0]
+            focus = {"lat": h["centre_lat"], "lon": h["centre_lon"], "amenity_type": data.get("amenity_type"),
+                     "name": None, "radius_m": 2500}
+        elif name == "find_nearby_amenities" and data.get("amenity_type"):
+            focus = {"lat": None, "lon": None, "amenity_type": data["amenity_type"],
+                     "name": None, "radius_m": data.get("radius_m")}
+    return focus
 
 
 class AgentState(TypedDict):
@@ -115,5 +159,6 @@ class TerraMindAgent:
             elif hasattr(msg, "name") and msg.name:
                 steps.append(f"Got result from: {msg.name}")
         logger.info(f"Agent completed: {len(tool_calls)} tool calls")
-        return {"query": query, "answer": answer, "steps": steps, "tool_calls": tool_calls, "total_steps": len(steps)}
+        return {"query": query, "answer": answer, "steps": steps, "tool_calls": tool_calls, "total_steps": len(steps),
+                "map_focus": _map_focus(result["messages"])}
         

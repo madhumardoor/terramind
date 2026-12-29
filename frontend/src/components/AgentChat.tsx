@@ -12,7 +12,7 @@ interface Msg {
   fresh?: boolean // animate with typewriter
 }
 
-export interface MapJump { amenityType?: string; radiusM?: number }
+export interface MapJump { amenityType?: string; radiusM?: number; center?: [number, number]; focusName?: string }
 export interface AskRequest { id: number; q: string }
 
 const SUGGESTIONS = [
@@ -58,6 +58,15 @@ function toHistory(msgs: Msg[]): ChatTurn[] {
 
 /** Pull an amenity type / radius out of the agent's tool calls so we can show it on the map. */
 function mapJumpFrom(result?: AgentResponse): MapJump | null {
+  const f = result?.map_focus
+  if (f) {
+    return {
+      amenityType: f.amenity_type ?? undefined,
+      radiusM: f.radius_m ?? undefined,
+      center: f.lat != null && f.lon != null ? [f.lon, f.lat] : undefined,
+      focusName: f.name ?? undefined,
+    }
+  }
   const call = result?.tool_calls.find(t => t.tool === 'find_nearby_amenities')
   if (!call) return null
   const type = call.args.amenity_type
@@ -125,8 +134,10 @@ function Typed({ text, animate, onTick }: { text: string; animate: boolean; onTi
   )
 }
 
-export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
+export function AgentChat({ onShowOnMap, onAutoMap, ask, variant = 'card' }: {
   onShowOnMap: (j: MapJump) => void
+  /** Called by itself when an answer is about a place, so the map follows the conversation */
+  onAutoMap?: (j: MapJump) => void
   ask: AskRequest | null
   variant?: 'card' | 'panel'
 }) {
@@ -147,6 +158,8 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
   const box = useRef<HTMLDivElement>(null)
   const handled = useRef<number | null>(null)
   const loadingRef = useRef(false)
+  const autoMapRef = useRef(onAutoMap)
+  autoMapRef.current = onAutoMap
 
   // Scroll only the message list. scrollIntoView would also scroll the whole page and push the typing box off screen.
   const scroll = () => { const el = box.current; if (el) el.scrollTop = el.scrollHeight }
@@ -170,6 +183,8 @@ export function AgentChat({ onShowOnMap, ask, variant = 'card' }: {
     try {
       const res = await queryAgent(lang === 'English' ? q : `${q}\n\n(Please answer in ${lang}.)`, chatId, toHistory(msgs))
       setMsgs(m => [...m, { role: 'agent', text: res.data.answer, result: res.data, fresh: true }])
+      const jump = res.data.map_focus ? mapJumpFrom(res.data) : null
+      if (jump) autoMapRef.current?.(jump)
     } catch (e: any) {
       const detail = String(e?.response?.data?.detail ?? '')
       const busy = detail.includes('503') || detail.includes('UNAVAILABLE')
